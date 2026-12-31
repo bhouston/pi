@@ -5,5 +5,6 @@ export function splitBom(content: string): { bom: string; text: string } {
 
 /** Remove a leading UTF-8 byte order mark from decoded text. */
 export function stripBom(content: string): string {
-	return splitBom(content).text;
+	const split = splitBom(content);
+	return split.text;
 }

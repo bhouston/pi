@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 // Shared normalization for provider HTTP error objects.
 //
 // Endpoints behind a proxy / gateway may return a non-2xx response whose body
@@ -163,7 +164,7 @@ export function formatProviderError(norm: NormalizedProviderError, prefix?: stri
 	return prefix !== undefined ? `${prefix} (${norm.status}): ${norm.body}` : `${norm.status}: ${norm.body}`;
 }
 
-export function truncateErrorText(text: string, maxChars: number): string {
+export function truncateErrorText(text: string, maxChars: int): string {
 	if (text.length <= maxChars) return text;
 	return `${ownedSlice(text, 0, maxChars)}... [truncated ${text.length - maxChars} chars]`;
 }

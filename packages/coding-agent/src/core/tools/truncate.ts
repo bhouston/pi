@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 /**
  * Shared truncation utilities for tool outputs.
  *
@@ -49,10 +50,7 @@ function splitLinesForCounting(content: string): string[] {
 		return [];
 	}
 	const lines = content.split("\n");
-	if (content.endsWith("\n")) {
-		lines.pop();
-	}
-	return lines;
+	return content.endsWith("\n") ? lines.slice(0, -1) : lines;
 }
 
 function isBlankLine(line: string): boolean {
@@ -62,7 +60,7 @@ function isBlankLine(line: string): boolean {
 /**
  * Format bytes as human-readable size.
  */
-export function formatSize(bytes: number): string {
+export function formatSize(bytes: int): string {
 	if (bytes < 1024) {
 		return `${bytes}B`;
 	} else if (bytes < 1024 * 1024) {
@@ -276,7 +274,7 @@ function truncateStringToBytesFromEnd(str: string, maxBytes: number): string {
  */
 export function truncateLine(
 	line: string,
-	maxChars: number = GREP_MAX_LINE_LENGTH,
+	maxChars: int = GREP_MAX_LINE_LENGTH,
 ): { text: string; wasTruncated: boolean } {
 	if (line.length <= maxChars) {
 		return { text: line, wasTruncated: false };
@@ -285,19 +283,22 @@ export function truncateLine(
 }
 
 /** Returns at most the first `maxUnits` UTF-16 code units of `text`, without splitting a surrogate pair. */
-export function sliceHead(text: string, maxUnits: number): string {
+export function sliceHead(text: string, maxUnits: int): string {
 	const end = Math.max(0, maxUnits);
 	// A lone high surrogate before the cut would be invalid UTF-16; keep the whole character out instead.
-	return isHighSurrogate(text.charCodeAt(end - 1)) && isLowSurrogate(text.charCodeAt(end))
+	return end > 0 &&
+		end < text.length &&
+		isHighSurrogate(text.charCodeAt(end - 1)) &&
+		isLowSurrogate(text.charCodeAt(end))
 		? text.slice(0, end - 1)
 		: text.slice(0, end);
 }
 
 /** Returns at most the last `maxUnits` UTF-16 code units of `text`, without splitting a surrogate pair. */
-export function sliceTail(text: string, maxUnits: number): string {
+export function sliceTail(text: string, maxUnits: int): string {
 	if (maxUnits <= 0) return "";
 	const start = Math.max(0, text.length - maxUnits);
-	return isLowSurrogate(text.charCodeAt(start)) && isHighSurrogate(text.charCodeAt(start - 1))
+	return start > 0 && isLowSurrogate(text.charCodeAt(start)) && isHighSurrogate(text.charCodeAt(start - 1))
 		? text.slice(start + 1)
 		: text.slice(start);
 }

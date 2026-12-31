@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { getKeybindings, getSelectPageIndex } from "../keybindings.ts";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "../tui.ts";
 import { truncateToWidth, visibleWidth } from "../utils.ts";
@@ -65,7 +66,7 @@ export class SelectList implements Component {
 		this.selectedIndex = 0;
 	}
 
-	setSelectedIndex(index: number): void {
+	setSelectedIndex(index: int): void {
 		this.selectedIndex = Math.max(0, Math.min(index, this.filteredItems.length - 1));
 	}
 

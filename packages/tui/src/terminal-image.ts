@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { homedir } from "node:os";
 import { isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
+import type { int } from "@verifyscript/core";
 import type { TerminalColorMode } from "./colors.ts";
 import { visibleWidth } from "./utils.ts";
 
@@ -293,9 +294,9 @@ export function allocateImageId(): number {
 export function encodeKitty(
 	base64Data: string,
 	options: {
-		columns?: number;
-		rows?: number;
-		imageId?: number;
+		columns?: int;
+		rows?: int;
+		imageId?: int;
 		/** Whether Kitty should apply its default cursor movement after placement. Default: true. */
 		moveCursor?: boolean;
 	} = {},
@@ -340,7 +341,7 @@ export function encodeKitty(
  * Delete a Kitty graphics image by ID.
  * Uses uppercase 'I' to also free the image data.
  */
-export function deleteKittyImage(imageId: number): string {
+export function deleteKittyImage(imageId: int): string {
 	return `\x1b_Ga=d,d=I,i=${imageId},q=2\x1b\\`;
 }
 
@@ -443,7 +444,8 @@ function getRegisteredKittyImageMetadata(line: string): RegisteredKittyImageMeta
 }
 
 function getExplicitKittyImageRows(controls: string): number | undefined {
-	const value = /(?:^|,)r=(\d+)(?:,|$)/.exec(controls)?.[1];
+	const match = /(?:^|,)r=(\d+)(?:,|$)/.exec(controls);
+	const value = match === null ? undefined : match[1];
 	if (value === undefined) return undefined;
 	const rows = Number.parseInt(value, 10);
 	return rows > 0 ? rows : undefined;
@@ -545,7 +547,7 @@ export function cropKittyImageLine(line: string, hiddenRows: number, visibleRows
 	return `${line.slice(0, match.index)}\x1b_G${controls.join(",")};${line.slice(match.index + match[0].length)}`;
 }
 
-function chooseLessDistortedCellCount(upperCount: number, idealCount: number): number {
+function chooseLessDistortedCellCount(upperCount: int, idealCount: number): int {
 	if (upperCount <= 1) return upperCount;
 
 	const lowerCount = upperCount - 1;

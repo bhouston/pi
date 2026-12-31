@@ -153,7 +153,7 @@ interface ActiveSearch {
 	index: AltScreenSearchIndex;
 	overlay?: OverlayHandle;
 	query: string;
-	matches: AltScreenSearchMatch[];
+	found: AltScreenSearchMatch[];
 	selectedIndex: number;
 	selectedKey?: string;
 	anchorRow: number;
@@ -551,7 +551,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 			component,
 			index: new AltScreenSearchIndex(),
 			query: "",
-			matches: [],
+			found: [],
 			selectedIndex: -1,
 			anchorRow: this.getPrimaryScrollView().scrollTop,
 			selectionMode: "query",
@@ -576,7 +576,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 	private updateSearchQuery(query: string): void {
 		const search = this.activeSearch;
 		if (!search || query === search.query) return;
-		const selected = search.matches[search.selectedIndex];
+		const selected = search.found[search.selectedIndex];
 		search.anchorRow = selected?.segments[0]?.row ?? this.getPrimaryScrollView().scrollTop;
 		search.query = query;
 		search.selectionMode = "query";
@@ -620,7 +620,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		const box = getScrollViewBox(layout, scrollView);
 		const lines = box?.scrollContentLines;
 		if (!lines || !search.query.trim()) {
-			search.matches = [];
+			search.found = [];
 			search.selectedIndex = -1;
 			search.selectedKey = undefined;
 			search.selectionMode = "retain";
@@ -631,7 +631,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		const shouldRevealSelection = search.selectionMode !== "retain";
 		const result = search.index.search(lines, search.query);
 		const matches = result.matches;
-		search.matches = matches;
+		search.found = matches;
 		if (!result.changed && search.selectionMode === "retain") return false;
 
 		const exactIndex = result.changed
@@ -1533,7 +1533,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 
 	private applySearchHighlights(screen: string[], layout: LayoutFrame): string[] {
 		const search = this.activeSearch;
-		if (!search || search.selectedIndex < 0 || search.matches.length === 0) return screen;
+		if (!search || search.selectedIndex < 0 || search.found.length === 0) return screen;
 		const scrollView = layout.primaryScrollView ?? this.implicitScrollView;
 		const box = getScrollViewBox(layout, scrollView);
 		if (!box) return screen;
@@ -1552,16 +1552,16 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		const minContentRow = scrollView.scrollTop + minRow - box.rect.y;
 		const maxContentRow = scrollView.scrollTop + maxRow - box.rect.y - 1;
 		let low = 0;
-		let high = search.matches.length;
+		let high = search.found.length;
 		while (low < high) {
 			const middle = low + Math.floor((high - low) / 2);
-			const match = search.matches[middle]!;
+			const match = search.found[middle]!;
 			const lastRow = match.segments[match.segments.length - 1]?.row ?? -1;
 			if (lastRow < minContentRow) low = middle + 1;
 			else high = middle;
 		}
-		for (let matchIndex = low; matchIndex < search.matches.length; matchIndex++) {
-			const match = search.matches[matchIndex]!;
+		for (let matchIndex = low; matchIndex < search.found.length; matchIndex++) {
+			const match = search.found[matchIndex]!;
 			if ((match.segments[0]?.row ?? 0) > maxContentRow) break;
 			for (const segment of match.segments) {
 				const row = box.rect.y + segment.row - scrollView.scrollTop;

@@ -107,8 +107,9 @@ export function normalizeWindowsShellPath(filePath: string): string {
 	if (!filePath.startsWith("/") || filePath.startsWith("//") || filePath.includes("\\")) return filePath;
 	const match = filePath.match(/^\/(?:mnt\/|cygdrive\/)?([a-z])(?:\/(.*))?$/i);
 	if (!match) return filePath;
-	const suffix = match[2]?.replaceAll("/", "\\");
-	return `${match[1].toUpperCase()}:\\${suffix ?? ""}`;
+	const rest = match[2];
+	const suffix = rest === undefined ? "" : rest.replaceAll("/", "\\");
+	return `${(match[1] ?? "").toUpperCase()}:\\${suffix}`;
 }
 
 export function normalizePath(input: string, options: PathInputOptions = {}): string {

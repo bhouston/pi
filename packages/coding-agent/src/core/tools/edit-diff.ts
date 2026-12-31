@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 /**
  * Shared diff computation utilities for the edit and similar tools.
  */
@@ -60,11 +61,11 @@ export function applyReplacementsToOriginal(originalContent: string, replacement
  * for an unterminated last line. A lone CR only counts in files without any LF (classic Mac
  * line endings); elsewhere it is more likely a control character inside a line.
  */
-function getLineEndingAt(content: string, offset: number): "\r\n" | "\n" | "\r" {
+function getLineEndingAt(content: string, offset: int): "\r\n" | "\n" | "\r" {
 	let lineFeed = content.indexOf("\n", offset);
 	if (lineFeed === -1) lineFeed = content.lastIndexOf("\n", offset);
 	if (lineFeed === -1) return content.includes("\r") ? "\r" : "\n";
-	return content[lineFeed - 1] === "\r" ? "\r\n" : "\n";
+	return content.charAt(lineFeed - 1) === "\r" ? "\r\n" : "\n";
 }
 
 /**
@@ -125,7 +126,10 @@ function getLineSpans(content: string): LineSpan[] {
 	});
 }
 
-function getReplacementLineRange(lines: LineSpan[], replacement: TextReplacement) {
+function getReplacementLineRange(
+	lines: readonly LineSpan[],
+	replacement: TextReplacement,
+): { startLine: int; endLine: int } {
 	const replacementStart = replacement.matchIndex;
 	const replacementEnd = replacement.matchIndex + replacement.matchLength;
 
@@ -434,11 +438,11 @@ export function generateDiffString(
 }
 
 /** Number of lines as `text.split("\n").length` counts them, without building the array. */
-function countLines(text: string): number {
+function countLines(text: string): int {
 	return countLineFeeds(text, 0, text.length) + 1;
 }
 
-function countLineFeeds(text: string, start: number, end: number): number {
+function countLineFeeds(text: string, start: int, end: int): int {
 	let count = 0;
 	for (let index = text.indexOf("\n", start); index !== -1 && index < end; index = text.indexOf("\n", index + 1)) {
 		count++;
@@ -636,7 +640,7 @@ interface DiffWindow {
 }
 
 /** Start of the line that contains `offset`. */
-function lineStartBefore(text: string, offset: number): number {
+function lineStartBefore(text: string, offset: int): int {
 	// lastIndexOf treats a negative position as 0 and would find a line feed at offset 0.
 	return offset === 0 ? 0 : text.lastIndexOf("\n", offset - 1) + 1;
 }

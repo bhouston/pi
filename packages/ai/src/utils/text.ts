@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type { ImageContent, SystemMessage, TextContent, ThinkingContent, ToolCall } from "../types.ts";
 
 type Content = TextContent | ImageContent | ThinkingContent | ToolCall;
@@ -45,6 +46,6 @@ export function renderSystemMessageUpdate(message: SystemMessage): string {
  * response body) would keep the whole text alive as long as the excerpt lives. Appending a character and slicing it off
  * again makes V8 copy just the slice.
  */
-export function ownedSlice(text: string, start: number, end = text.length): string {
-	return `${text.slice(start, end)} `.slice(0, -1);
+export function ownedSlice(text: string, start: int, end?: int): string {
+	return `${text.slice(start, end ?? text.length)} `.slice(0, -1);
 }

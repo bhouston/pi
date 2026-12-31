@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { linearSrgbToRgb, okhslToRgb, oklabToLinearSrgb, rgbToOkhsl, rgbToOklab } from "./oklab.ts";
 import type { RgbColor } from "./terminal-colors.ts";
 
@@ -256,7 +257,7 @@ export function mixColors(first: Color, second: Color, amount: number, space: Co
 	return oklchColor(a.l + (b.l - a.l) * amount, a.c + (b.c - a.c) * amount, firstHue + hueDelta * amount);
 }
 
-function findClosest(values: readonly number[], target: number): number {
+function findClosest(values: readonly number[], target: number): int {
 	let closestIndex = 0;
 	let closestDistance = Infinity;
 	for (let index = 0; index < values.length; index++) {

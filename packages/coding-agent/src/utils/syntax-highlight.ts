@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import hljs from "highlight.js/lib/core.js";
 import bash from "highlight.js/lib/languages/bash.js";
 import c from "highlight.js/lib/languages/c.js";
@@ -137,11 +138,11 @@ function getActiveFormatter(scopes: Array<string | undefined>, theme: HighlightT
 	return theme.default;
 }
 
-function isSpanOpenTagStart(html: string, index: number): boolean {
+function isSpanOpenTagStart(html: string, index: int): boolean {
 	if (!html.startsWith("<span", index)) {
 		return false;
 	}
-	const nextChar = html[index + "<span".length];
+	const nextChar = html.charAt(index + "<span".length);
 	return nextChar === ">" || nextChar === " " || nextChar === "\t" || nextChar === "\n" || nextChar === "\r";
 }
 

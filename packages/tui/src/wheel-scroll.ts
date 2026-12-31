@@ -33,7 +33,7 @@ function terminalAcceleratesWheel(): boolean {
  * For example, notches 100 ms apart move 1 line each, 50 ms apart move 2, and 20 ms apart move 5.
  */
 export class WheelScrollAccelerator {
-	private lines: WheelScrollLines;
+	private configuredLines: WheelScrollLines;
 	private readonly accelerate: boolean;
 	private lastTime = Number.NEGATIVE_INFINITY;
 	private lastDirection = 0;
@@ -41,18 +41,19 @@ export class WheelScrollAccelerator {
 	private carry = 0;
 
 	constructor(lines: WheelScrollLines = "auto", accelerate = !terminalAcceleratesWheel()) {
-		this.lines = lines;
+		this.configuredLines = lines;
 		this.accelerate = accelerate;
 	}
 
 	setLines(lines: WheelScrollLines): void {
-		this.lines = lines;
+		this.configuredLines = lines;
 		this.reset();
 	}
 
 	/** Return the positive line count for a wheel event in `direction` at time `now` (milliseconds). */
 	next(direction: -1 | 1, now: number): number {
-		if (this.lines !== "auto") return Number.isFinite(this.lines) ? Math.max(1, Math.floor(this.lines)) : 1;
+		if (this.configuredLines !== "auto")
+			return Number.isFinite(this.configuredLines) ? Math.max(1, Math.floor(this.configuredLines)) : 1;
 		if (!this.accelerate) return 1;
 
 		const gap = now - this.lastTime;

@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { eastAsianWidth } from "get-east-asian-width";
 
 // segmenters (shared instance)
@@ -37,15 +38,17 @@ function couldBeEmoji(segment: string): boolean {
 }
 
 // Regexes for character classification (same as string-width library)
-const zeroWidthRegex = /^(?:\p{Default_Ignorable_Code_Point}|\p{Control}|\p{Mark}|\p{Surrogate})+$/v;
-const leadingNonPrintingRegex = /^[\p{Default_Ignorable_Code_Point}\p{Control}\p{Format}\p{Mark}\p{Surrogate}]+/v;
-const nonPrintingCharRegex = /^(?:\p{Default_Ignorable_Code_Point}|\p{Control}|\p{Format}|\p{Mark}|\p{Surrogate})$/v;
-const markCharRegex = /^\p{Mark}$/v;
+const zeroWidthRegex = /^(?:\p{Default_Ignorable_Code_Point}|\p{Control}|\p{Mark}|\p{Surrogate})+$/u;
+const leadingNonPrintingRegex = /^[\p{Default_Ignorable_Code_Point}\p{Control}\p{Format}\p{Mark}\p{Surrogate}]+/u;
+const nonPrintingCharRegex = /^(?:\p{Default_Ignorable_Code_Point}|\p{Control}|\p{Format}|\p{Mark}|\p{Surrogate})$/u;
+const markCharRegex = /^\p{Mark}$/u;
 // Marks that terminals allocate cells for when attached to a base character.
 // This includes Unicode spacing marks and non-spacing exceptions in legacy wcwidth tables.
-const terminalSpacingMarkRegex =
-	/^(?:[\p{Spacing_Mark}--[\u1734\u302E\u302F]]|[\u065F\u0F7F\u102B\u102C\u1031\u1033-\u1035\u1038\u103A-\u103E])+$/v;
-const rgiEmojiRegex = /^\p{RGI_Emoji}$/v;
+const terminalSpacingMarkRegex = new RegExp(
+	String.raw`^(?:[\p{Spacing_Mark}--[\u1734\u302E\u302F]]|[\u065F\u0F7F\u102B\u102C\u1031\u1033-\u1035\u1038\u103A-\u103E])+$`,
+	"v",
+);
+const rgiEmojiRegex = new RegExp(String.raw`^\p{RGI_Emoji}$`, "v");
 
 // Cache for non-ASCII strings. A long transcript has thousands of such lines; at 512 entries a frame that measured
 // them evicted every entry before it came round again. The keys are the measured strings, mostly display lines.
@@ -181,7 +184,7 @@ function finalizeTruncatedResult(
  * hold no combining marks, joiners, variation selectors, Hangul jamo or surrogates, so no Unicode
  * grapheme rule can join two of them.
  */
-function isStandaloneGraphemeUnit(code: number): boolean {
+function isStandaloneGraphemeUnit(code: int): boolean {
 	if (code >= 0x20 && code <= 0x7e) return true;
 	if (code >= 0xa0 && code <= 0x2ff) return code !== 0xad;
 	// Greek and Cyrillic, without the Cyrillic combining marks U+0483..U+0489.
@@ -556,7 +559,7 @@ export function normalizeTerminalOutput(str: string): string {
 /**
  * Extract ANSI escape sequences from a string at the given position.
  */
-export function extractAnsiCode(str: string, pos: number): { code: string; length: number } | null {
+export function extractAnsiCode(str: string, pos: int): { code: string; length: int } | null {
 	const length = ansiCodeLength(str, pos);
 	return length > 0 ? { code: str.substring(pos, pos + length), length } : null;
 }
@@ -565,7 +568,7 @@ export function extractAnsiCode(str: string, pos: number): { code: string; lengt
  * Width of printable ASCII, box drawing, block elements, tabs, and ANSI escape sequences, or -1
  * for anything else. Combining marks and joiners fall back to whole-string grapheme segmentation.
  */
-function simpleVisibleWidth(str: string): number {
+function simpleVisibleWidth(str: string): int {
 	let width = 0;
 	let i = 0;
 	while (i < str.length) {
@@ -588,10 +591,10 @@ function simpleVisibleWidth(str: string): number {
 }
 
 /** Length of the ANSI/OSC/APC escape sequence starting at `pos`, or 0 if there is none. */
-function ansiCodeLength(str: string, pos: number): number {
+function ansiCodeLength(str: string, pos: int): int {
 	if (pos >= str.length || str.charCodeAt(pos) !== 0x1b) return 0;
 
-	const next = str[pos + 1];
+	const next = str.charAt(pos + 1);
 
 	// CSI sequence: ESC [ ... m/G/K/H/J
 	if (next === "[") {
@@ -611,7 +614,7 @@ function ansiCodeLength(str: string, pos: number): number {
 		for (let j = pos + 2; j < str.length; j++) {
 			const c = str.charCodeAt(j);
 			if (c === 0x07) return j + 1 - pos;
-			if (c === 0x1b && str[j + 1] === "\\") return j + 2 - pos;
+			if (c === 0x1b && str.charAt(j + 1) === "\\") return j + 2 - pos;
 		}
 		return 0;
 	}

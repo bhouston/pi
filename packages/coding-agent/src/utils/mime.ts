@@ -1,13 +1,16 @@
 import { open } from "node:fs/promises";
+import type { int } from "@verifyscript/core";
 
 const IMAGE_TYPE_SNIFF_BYTES = 4100;
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const PNG_SIGNATURE = Object.freeze([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 export function detectSupportedImageMimeType(buffer: Uint8Array): string | null {
-	if (startsWith(buffer, [0xff, 0xd8, 0xff])) {
-		return buffer[3] === 0xf7 ? null : "image/jpeg";
+	const jpegSignature = [0xff, 0xd8, 0xff];
+	const pngSignature = [...PNG_SIGNATURE];
+	if (startsWith(buffer, jpegSignature)) {
+		return buffer.length > 3 && buffer[3] === 0xf7 ? null : "image/jpeg";
 	}
-	if (startsWith(buffer, PNG_SIGNATURE)) {
+	if (startsWith(buffer, pngSignature)) {
 		return isPng(buffer) && !isAnimatedPng(buffer) ? "image/png" : null;
 	}
 	if (startsWithAscii(buffer, 0, "GIF87a") || startsWithAscii(buffer, 0, "GIF89a")) {
@@ -40,7 +43,7 @@ function isPng(buffer: Uint8Array): boolean {
 }
 
 function isAnimatedPng(buffer: Uint8Array): boolean {
-	let offset = PNG_SIGNATURE.length;
+	let offset: int = PNG_SIGNATURE.length;
 	while (offset + 8 <= buffer.length) {
 		const chunkLength = readUint32BE(buffer, offset);
 		const chunkTypeOffset = offset + 4;
@@ -80,11 +83,11 @@ function isBmp(buffer: Uint8Array): boolean {
 	return colorPlanes === 1 && [1, 4, 8, 16, 24, 32].includes(bitsPerPixel);
 }
 
-function readUint16LE(buffer: Uint8Array, offset: number): number {
+function readUint16LE(buffer: Uint8Array, offset: int): int {
 	return (buffer[offset] ?? 0) + ((buffer[offset + 1] ?? 0) << 8);
 }
 
-function readUint32BE(buffer: Uint8Array, offset: number): number {
+function readUint32BE(buffer: Uint8Array, offset: int): int {
 	return (
 		(buffer[offset] ?? 0) * 0x1000000 +
 		((buffer[offset + 1] ?? 0) << 16) +
@@ -93,7 +96,7 @@ function readUint32BE(buffer: Uint8Array, offset: number): number {
 	);
 }
 
-function readUint32LE(buffer: Uint8Array, offset: number): number {
+function readUint32LE(buffer: Uint8Array, offset: int): int {
 	return (
 		(buffer[offset] ?? 0) +
 		((buffer[offset + 1] ?? 0) << 8) +
@@ -102,12 +105,12 @@ function readUint32LE(buffer: Uint8Array, offset: number): number {
 	);
 }
 
-function startsWith(buffer: Uint8Array, bytes: number[]): boolean {
+function startsWith(buffer: Uint8Array, bytes: readonly number[]): boolean {
 	if (buffer.length < bytes.length) return false;
 	return bytes.every((byte, index) => buffer[index] === byte);
 }
 
-function startsWithAscii(buffer: Uint8Array, offset: number, text: string): boolean {
+function startsWithAscii(buffer: Uint8Array, offset: int, text: string): boolean {
 	if (buffer.length < offset + text.length) return false;
 	for (let index = 0; index < text.length; index++) {
 		if (buffer[offset + index] !== text.charCodeAt(index)) return false;

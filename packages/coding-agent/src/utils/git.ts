@@ -87,14 +87,16 @@ function hasUnsafeGitInstallPart(value: string, allowSlash: boolean): boolean {
 		return true;
 	}
 	const candidates = [value, decoded];
-	for (const candidate of candidates) {
+	for (let index = 0; index < candidates.length; index++) {
+		const candidate = candidates[index];
 		if (candidate.includes("\0") || candidate.includes("\\") || candidate.startsWith("/")) {
 			return true;
 		}
 		if (!allowSlash && candidate.includes("/")) {
 			return true;
 		}
-		if (candidate.split("/").includes("..")) {
+		const parts = candidate.split("/");
+		if (parts.includes("..")) {
 			return true;
 		}
 	}

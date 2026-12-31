@@ -1,3 +1,5 @@
+import type { int } from "@verifyscript/core";
+
 /**
  * Keyboard input handling for terminal applications.
  *
@@ -344,7 +346,7 @@ const FUNCTIONAL_CODEPOINTS = {
 const KITTY_FUNCTIONAL_PUA_START = 57344;
 const KITTY_FUNCTIONAL_PUA_END = 63743;
 
-const KITTY_FUNCTIONAL_KEY_EQUIVALENTS = new Map<number, number>([
+const KITTY_FUNCTIONAL_KEY_EQUIVALENTS = new Map<int, int>([
 	[57399, 48], // KP_0 -> 0
 	[57400, 49], // KP_1 -> 1
 	[57401, 50], // KP_2 -> 2
@@ -362,23 +364,23 @@ const KITTY_FUNCTIONAL_KEY_EQUIVALENTS = new Map<number, number>([
 	[57413, 43], // KP_ADD -> +
 	[57415, 61], // KP_EQUAL -> =
 	[57416, 44], // KP_SEPARATOR -> ,
-	[57417, ARROW_CODEPOINTS.left],
-	[57418, ARROW_CODEPOINTS.right],
-	[57419, ARROW_CODEPOINTS.up],
-	[57420, ARROW_CODEPOINTS.down],
-	[57421, FUNCTIONAL_CODEPOINTS.pageUp],
-	[57422, FUNCTIONAL_CODEPOINTS.pageDown],
-	[57423, FUNCTIONAL_CODEPOINTS.home],
-	[57424, FUNCTIONAL_CODEPOINTS.end],
-	[57425, FUNCTIONAL_CODEPOINTS.insert],
-	[57426, FUNCTIONAL_CODEPOINTS.delete],
+	[57417, -4], // ARROW_CODEPOINTS.left
+	[57418, -3], // ARROW_CODEPOINTS.right
+	[57419, -1], // ARROW_CODEPOINTS.up
+	[57420, -2], // ARROW_CODEPOINTS.down
+	[57421, -12], // FUNCTIONAL_CODEPOINTS.pageUp
+	[57422, -13], // FUNCTIONAL_CODEPOINTS.pageDown
+	[57423, -14], // FUNCTIONAL_CODEPOINTS.home
+	[57424, -15], // FUNCTIONAL_CODEPOINTS.end
+	[57425, -11], // FUNCTIONAL_CODEPOINTS.insert
+	[57426, -10], // FUNCTIONAL_CODEPOINTS.delete
 ]);
 
-function normalizeKittyFunctionalCodepoint(codepoint: number): number {
+function normalizeKittyFunctionalCodepoint(codepoint: int): int {
 	return KITTY_FUNCTIONAL_KEY_EQUIVALENTS.get(codepoint) ?? codepoint;
 }
 
-function normalizeShiftedLetterIdentityCodepoint(codepoint: number, modifier: number): number {
+function normalizeShiftedLetterIdentityCodepoint(codepoint: int, modifier: int): int {
 	const effectiveModifier = modifier & ~LOCK_MASK;
 	if ((effectiveModifier & MODIFIERS.shift) !== 0 && codepoint >= 65 && codepoint <= 90) {
 		return codepoint + 32;
@@ -772,8 +774,8 @@ function matchesKittySequence(data: string, expectedCodepoint: number, expectedM
 function parseModifyOtherKeysSequence(data: string): ParsedModifyOtherKeysSequence | null {
 	const match = data.match(/^\x1b\[27;(\d+);(\d+)~$/);
 	if (!match) return null;
-	const modValue = parseInt(match[1]!, 10);
-	const codepoint = parseInt(match[2]!, 10);
+	const modValue = parseInt(match[1] ?? "", 10);
+	const codepoint = parseInt(match[2] ?? "", 10);
 	return { codepoint, modifier: modValue - 1 };
 }
 
@@ -1439,7 +1441,7 @@ export function parseKey(data: string): string | undefined {
 const KITTY_CSI_U_REGEX = /^\x1b\[(\d+)(?::(\d*))?(?::(\d+))?(?:;(\d+))?(?::(\d+))?u$/;
 const KITTY_PRINTABLE_ALLOWED_MODIFIERS = MODIFIERS.shift | LOCK_MASK;
 
-function isControlCodepoint(codepoint: number): boolean {
+function isControlCodepoint(codepoint: int): boolean {
 	return codepoint < 32 || codepoint === 0x7f || (codepoint >= 0x80 && codepoint <= 0x9f);
 }
 

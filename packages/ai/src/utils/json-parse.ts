@@ -4,8 +4,7 @@ import type { ToolCall } from "../types.ts";
 const VALID_JSON_ESCAPES = new Set(['"', "\\", "/", "b", "f", "n", "r", "t"]);
 
 function isControlCharacter(char: string): boolean {
-	const codePoint = char.codePointAt(0);
-	return codePoint !== undefined && codePoint >= 0x00 && codePoint <= 0x1f;
+	return char.length > 0 && char.charCodeAt(0) <= 0x1f;
 }
 
 function escapeControlCharacter(char: string): string {
@@ -21,7 +20,7 @@ function escapeControlCharacter(char: string): string {
 		case "\t":
 			return "\\t";
 		default:
-			return `\\u${char.codePointAt(0)?.toString(16).padStart(4, "0") ?? "0000"}`;
+			return `\\u${char.length > 0 ? char.charCodeAt(0).toString(16).padStart(4, "0") : "0000"}`;
 	}
 }
 
@@ -35,7 +34,7 @@ export function repairJson(json: string): string {
 	let inString = false;
 
 	for (let index = 0; index < json.length; index++) {
-		const char = json[index];
+		const char = json.charAt(index);
 
 		if (!inString) {
 			repaired += char;
@@ -52,8 +51,8 @@ export function repairJson(json: string): string {
 		}
 
 		if (char === "\\") {
-			const nextChar = json[index + 1];
-			if (nextChar === undefined) {
+			const nextChar = json.charAt(index + 1);
+			if (nextChar === "") {
 				repaired += "\\\\";
 				continue;
 			}

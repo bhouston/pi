@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { Lexer, Marked, type Token, Tokenizer, type TokenizerExtension, type Tokens, type TokensList } from "marked";
 import markedCjkFriendly from "marked-cjk-friendly";
 import { renderLatex } from "../latex.ts";
@@ -40,15 +41,15 @@ interface LatexToken extends Tokens.Generic {
 	pending?: boolean;
 }
 
-function isEscaped(source: string, index: number): boolean {
+function isEscaped(source: string, index: int): boolean {
 	let backslashes = 0;
-	for (let position = index - 1; position >= 0 && source[position] === "\\"; position--) {
+	for (let position = index - 1; position >= 0 && source.charAt(position) === "\\"; position--) {
 		backslashes++;
 	}
 	return backslashes % 2 === 1;
 }
 
-function findClosingDelimiter(source: string, closing: string, start: number): number {
+function findClosingDelimiter(source: string, closing: string, start: int): int {
 	let index = source.indexOf(closing, start);
 	while (index >= 0 && isEscaped(source, index)) {
 		index = source.indexOf(closing, index + closing.length);

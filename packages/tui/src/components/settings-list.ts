@@ -38,7 +38,7 @@ export interface SettingsListOptions {
 export class SettingsList implements Component {
 	readonly capturesViewportInput: boolean = true;
 	private items: SettingItem[];
-	private filteredItems: SettingItem[];
+	private foundItems: SettingItem[];
 	private theme: SettingsListTheme;
 	private selectedIndex = 0;
 	private mousePressedIndex: number | undefined;
@@ -62,7 +62,7 @@ export class SettingsList implements Component {
 		options: SettingsListOptions = {},
 	) {
 		this.items = items;
-		this.filteredItems = items;
+		this.foundItems = items;
 		this.maxVisible = maxVisible;
 		this.theme = theme;
 		this.onChange = onChange;
@@ -83,7 +83,7 @@ export class SettingsList implements Component {
 
 	/** Move selection to the item with the given id (no-op if not found). */
 	selectItem(id: string): void {
-		const items = this.searchEnabled ? this.filteredItems : this.items;
+		const items = this.searchEnabled ? this.foundItems : this.items;
 		const index = items.findIndex((i) => i.id === id);
 		if (index !== -1) {
 			this.selectedIndex = index;
@@ -258,7 +258,7 @@ export class SettingsList implements Component {
 	}
 
 	private getDisplayItems(): SettingItem[] {
-		return this.searchEnabled ? this.filteredItems : this.items;
+		return this.searchEnabled ? this.foundItems : this.items;
 	}
 
 	private getVisibleRange(displayItems: readonly SettingItem[]): { startIndex: number; endIndex: number } {
@@ -316,7 +316,7 @@ export class SettingsList implements Component {
 	}
 
 	private applyFilter(query: string): void {
-		this.filteredItems = fuzzyFilter(this.items, query, (item) => item.label);
+		this.foundItems = fuzzyFilter(this.items, query, (item) => item.label);
 		this.selectedIndex = 0;
 	}
 

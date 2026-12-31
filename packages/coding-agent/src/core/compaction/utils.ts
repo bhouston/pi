@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 /**
  * Shared utilities for compaction and branch summarization.
  */
@@ -98,7 +99,7 @@ const TOOL_RESULT_MAX_CHARS = 2000;
  * Truncate text to a maximum character length for summarization.
  * Keeps the beginning and appends a truncation marker.
  */
-function truncateForSummary(text: string, maxChars: number): string {
+function truncateForSummary(text: string, maxChars: int): string {
 	if (text.length <= maxChars) return text;
 	const truncatedChars = text.length - maxChars;
 	return `${sliceHead(text, maxChars)}\n\n[... ${truncatedChars} more characters truncated]`;

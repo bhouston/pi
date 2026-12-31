@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type { PhotonImageType } from "./photon.ts";
 
 type Photon = typeof import("@silvia-odwyer/photon-node");
@@ -36,8 +37,8 @@ function readOrientationFromTiff(bytes: Uint8Array, tiffStart: number): number {
 	return 1;
 }
 
-function findJpegTiffOffset(bytes: Uint8Array): number {
-	let offset = 2;
+function findJpegTiffOffset(bytes: Uint8Array): int {
+	let offset: int = 2;
 	while (offset < bytes.length - 1) {
 		if (bytes[offset] !== 0xff) return -1;
 		const marker = bytes[offset + 1];
@@ -83,7 +84,7 @@ function findWebpTiffOffset(bytes: Uint8Array): number {
 	return -1;
 }
 
-function hasExifHeader(bytes: Uint8Array, offset: number): boolean {
+function hasExifHeader(bytes: Uint8Array, offset: int): boolean {
 	return (
 		bytes[offset] === 0x45 &&
 		bytes[offset + 1] === 0x78 &&
