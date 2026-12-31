@@ -7,7 +7,7 @@ npm ci --ignore-scripts
 npm run verify
 ```
 
-The check verifies 192 functions and methods and ends with no diagnostics. It takes about ten minutes.
+The check verifies 191 functions and methods and ends with no diagnostics. It takes about ten minutes.
 
 The contracts cover five folders: `packages/tui/src`, `packages/ai/src/utils`, `packages/coding-agent/src/utils`, `packages/coding-agent/src/core/tools` and `packages/coding-agent/src/core/compaction`. They describe escape sequences and keys of the terminal, widths and shortened texts, image headers, line endings, paths, versions and the caches of the components. The other folders of the project have no contracts.
 
