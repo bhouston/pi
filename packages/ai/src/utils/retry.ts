@@ -206,6 +206,13 @@ export interface RetryPolicy {
 
 export const DEFAULT_MAX_AGENT_RETRY_DELAY_MS = 60_000;
 
+/**
+ * @requires policy.maxAgentDelayMs === undefined || policy.maxAgentDelayMs >= 0
+ * @requires Number.isInteger(policy.baseDelayMs) && policy.baseDelayMs >= 0
+ * @requires Number.isInteger(attempt) && attempt >= 1 && attempt <= 1000
+ * @ensures cap: result <= (policy.maxAgentDelayMs === undefined ? 60000 : policy.maxAgentDelayMs)
+ * @ensures first: implies(attempt === 1 && policy.maxAgentDelayMs === undefined && policy.baseDelayMs <= 60000, result === policy.baseDelayMs)
+ */
 export function retryDelayMs(policy: Pick<RetryPolicy, "baseDelayMs" | "maxAgentDelayMs">, attempt: number): number {
 	const delay = policy.baseDelayMs * 2 ** Math.max(0, attempt - 1);
 	const safeDelay = Number.isSafeInteger(delay) ? delay : Number.MAX_SAFE_INTEGER;

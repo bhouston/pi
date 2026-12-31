@@ -9,6 +9,7 @@ import { access, readFile } from "fs/promises";
 import { splitBom } from "../../utils/text.ts";
 import { findFile, readCandidates } from "./path-utils.ts";
 
+/** @ensures lf: !text.includes("\r") ? result === text : !result.includes("\r") */
 export function normalizeToLF(text: string): string {
 	return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 }
@@ -60,6 +61,10 @@ export function applyReplacementsToOriginal(originalContent: string, replacement
  * Line ending of the line containing `offset`: its own LF or CRLF, or that of the line before
  * for an unterminated last line. A lone CR only counts in files without any LF (classic Mac
  * line endings); elsewhere it is more likely a control character inside a line.
+ * @requires offset >= 0
+ * @ensures unix: implies(!content.includes("\r"), result === "\n")
+ * @ensures classicMac: implies(result === "\r", !content.includes("\n") && content.includes("\r"))
+ * @ensures none: implies(!content.includes("\n") && content.includes("\r"), result === "\r")
  */
 function getLineEndingAt(content: string, offset: int): "\r\n" | "\n" | "\r" {
 	let lineFeed = content.indexOf("\n", offset);
@@ -126,6 +131,7 @@ function getLineSpans(content: string): LineSpan[] {
 	});
 }
 
+/** @ensures range: 0 <= result.startLine && result.startLine < result.endLine && result.endLine <= lines.length */
 function getReplacementLineRange(
 	lines: readonly LineSpan[],
 	replacement: TextReplacement,
@@ -437,13 +443,26 @@ export function generateDiffString(
 	return { diff: output.join("\n"), firstChangedLine };
 }
 
-/** Number of lines as `text.split("\n").length` counts them, without building the array. */
+/**
+ * Number of lines as `text.split("\n").length` counts them, without building the array.
+ * @ensures lines: result >= 1 && result <= text.length + 1
+ * @ensures single: implies(!text.includes("\n"), result === 1)
+ */
 function countLines(text: string): int {
 	return countLineFeeds(text, 0, text.length) + 1;
 }
 
+/**
+ * @requires 0 <= start && start <= text.length && 0 <= end && end <= text.length
+ * @ensures count: result >= 0 && result <= Math.max(0, end - start)
+ * @ensures none: implies(!text.includes("\n"), result === 0)
+ */
 function countLineFeeds(text: string, start: int, end: int): int {
 	let count = 0;
+	/**
+	 * @invariant count >= 0 && (index === -1 || (index >= start + count && index < text.length)) && count <= Math.max(0, end - start) && implies(!text.includes("\n"), index === -1 && count === 0)
+	 * @decreases index === -1 ? 0 : text.length - index
+	 */
 	for (let index = text.indexOf("\n", start); index !== -1 && index < end; index = text.indexOf("\n", index + 1)) {
 		count++;
 	}
@@ -639,7 +658,13 @@ interface DiffWindow {
 	newLine: number;
 }
 
-/** Start of the line that contains `offset`. */
+/**
+ * Start of the line that contains `offset`.
+ * @requires offset >= 0 && offset <= text.length
+ * @ensures before: result >= 0 && result <= offset
+ * @ensures start: result === 0 || text.charAt(result - 1) === "\n"
+ * @ensures sameLine: forall(result, offset, (k) => text.charAt(k) !== "\n")
+ */
 function lineStartBefore(text: string, offset: int): int {
 	// lastIndexOf treats a negative position as 0 and would find a line feed at offset 0.
 	return offset === 0 ? 0 : text.lastIndexOf("\n", offset - 1) + 1;

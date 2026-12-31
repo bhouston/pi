@@ -10,10 +10,12 @@ export class Spacer implements Component {
 		this.blankLines = lines;
 	}
 
+	/** @ensures Object.is(this.blankLines, lines) */
 	setLines(lines: number): void {
 		this.blankLines = lines;
 	}
 
+	/** @ensures Object.is(this.blankLines, old(this.blankLines)) */
 	invalidate(): void {
 		// No cached state to invalidate currently
 	}

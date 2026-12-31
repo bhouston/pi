@@ -45,6 +45,10 @@ export interface TruncationOptions {
 	maxBytes?: number;
 }
 
+/**
+ * @ensures empty: implies(content.length === 0, result.length === 0)
+ * @ensures some: implies(content.length > 0, result.length >= 1)
+ */
 function splitLinesForCounting(content: string): string[] {
 	if (content.length === 0) {
 		return [];
@@ -53,12 +57,16 @@ function splitLinesForCounting(content: string): string[] {
 	return content.endsWith("\n") ? lines.slice(0, -1) : lines;
 }
 
+/** @ensures blank: result === (line.trim() === "") */
 function isBlankLine(line: string): boolean {
 	return line.trim().length === 0;
 }
 
 /**
  * Format bytes as human-readable size.
+ * @requires bytes >= 0
+ * @ensures small: implies(bytes < 1024, result === `${bytes}B`)
+ * @ensures unit: implies(bytes >= 1024, result.endsWith(bytes < 1024 * 1024 ? "KB" : "MB"))
  */
 export function formatSize(bytes: int): string {
 	if (bytes < 1024) {
@@ -271,6 +279,10 @@ function truncateStringToBytesFromEnd(str: string, maxBytes: number): string {
 /**
  * Truncate a single line to max characters, adding [truncated] suffix.
  * Used for grep match lines.
+ * @requires maxChars >= 0
+ * @ensures flag: result.wasTruncated === (line.length > maxChars)
+ * @ensures short: implies(line.length <= maxChars, result.text === line)
+ * @ensures suffix: implies(line.length > maxChars, result.text.endsWith("... [truncated]") && result.text.length <= maxChars + 15)
  */
 export function truncateLine(
 	line: string,
@@ -282,7 +294,12 @@ export function truncateLine(
 	return { text: `${sliceHead(line, maxChars)}... [truncated]`, wasTruncated: true };
 }
 
-/** Returns at most the first `maxUnits` UTF-16 code units of `text`, without splitting a surrogate pair. */
+/**
+ * Returns at most the first `maxUnits` UTF-16 code units of `text`, without splitting a surrogate pair.
+ * @ensures head: result === text.slice(0, result.length)
+ * @ensures limit: result.length <= Math.max(0, maxUnits)
+ * @ensures most: result.length + 1 >= Math.min(text.length, maxUnits)
+ */
 export function sliceHead(text: string, maxUnits: int): string {
 	const end = Math.max(0, maxUnits);
 	// A lone high surrogate before the cut would be invalid UTF-16; keep the whole character out instead.
@@ -294,7 +311,12 @@ export function sliceHead(text: string, maxUnits: int): string {
 		: text.slice(0, end);
 }
 
-/** Returns at most the last `maxUnits` UTF-16 code units of `text`, without splitting a surrogate pair. */
+/**
+ * Returns at most the last `maxUnits` UTF-16 code units of `text`, without splitting a surrogate pair.
+ * @ensures tail: result === text.slice(text.length - result.length)
+ * @ensures limit: result.length <= Math.max(0, maxUnits)
+ * @ensures most: result.length + 1 >= Math.min(text.length, maxUnits)
+ */
 export function sliceTail(text: string, maxUnits: int): string {
 	if (maxUnits <= 0) return "";
 	const start = Math.max(0, text.length - maxUnits);
@@ -303,10 +325,18 @@ export function sliceTail(text: string, maxUnits: int): string {
 		: text.slice(start);
 }
 
+/**
+ * @ensures nan: implies(Number.isNaN(code), !result)
+ * @ensures range: result === (code >= 0xd800 && code < 0xdc00 && !(code > 0xdbff))
+ */
 function isHighSurrogate(code: number): boolean {
 	return code >= 0xd800 && code <= 0xdbff;
 }
 
+/**
+ * @ensures nan: implies(Number.isNaN(code), !result)
+ * @ensures range: result === (code >= 0xdc00 && code <= 0xdfff)
+ */
 function isLowSurrogate(code: number): boolean {
 	return code >= 0xdc00 && code <= 0xdfff;
 }

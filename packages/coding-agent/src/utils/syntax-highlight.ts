@@ -138,6 +138,11 @@ function getActiveFormatter(scopes: Array<string | undefined>, theme: HighlightT
 	return theme.default;
 }
 
+/**
+ * @requires index >= 0
+ * @ensures tag: implies(result, html.startsWith("<span", index))
+ * @ensures open: implies(html.startsWith("<span>", index), result)
+ */
 function isSpanOpenTagStart(html: string, index: int): boolean {
 	if (!html.startsWith("<span", index)) {
 		return false;

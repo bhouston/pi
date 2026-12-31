@@ -157,6 +157,10 @@ function detectCapabilitiesFromEnvironment(tmuxForwardsHyperlink: () => boolean)
 	return { images: null, trueColor: hasTrueColorHint, hyperlinks: false };
 }
 
+/**
+ * @ensures on: (result === true) === (value === "1")
+ * @ensures off: (result === false) === (value === "0")
+ */
 function parseBooleanCapabilityOverride(value: string | undefined): boolean | undefined {
 	return value === "1" ? true : value === "0" ? false : undefined;
 }
@@ -222,6 +226,7 @@ export function setCapabilities(caps: TerminalCapabilities): void {
 const KITTY_PREFIX = "\x1b_G";
 const ITERM2_PREFIX = "\x1b]1337;File=";
 
+/** @ensures result === (line.includes("\x1b_G") || line.includes("\x1b]1337;File=")) */
 export function isImageLine(line: string): boolean {
 	// Fast path: sequence at line start (single-row images)
 	if (line.startsWith(KITTY_PREFIX) || line.startsWith(ITERM2_PREFIX)) {
@@ -284,6 +289,7 @@ export function stripImageSequences(line: string): string {
  * Generate a random image ID in [1, 0x7fffffff] for Kitty graphics protocol.
  * Uses random IDs to avoid collisions between different module instances
  * (e.g., main app vs extensions).
+ * @ensures id: Number.isInteger(result) && result >= 1 && result <= 0x7fffffff
  */
 export function allocateImageId(): number {
 	// Konsole parses Kitty graphics keys as signed 32-bit integers. Larger IDs read as 0, so the image
@@ -291,6 +297,10 @@ export function allocateImageId(): number {
 	return Math.floor(Math.random() * 0x7fffffff) + 1;
 }
 
+/**
+ * @requires base64Data.length <= 1000000000
+ * @ensures starts: implies(base64Data.length <= 4096, result.endsWith(";" + base64Data + "\x1b\\"))
+ */
 export function encodeKitty(
 	base64Data: string,
 	options: {
@@ -318,6 +328,10 @@ export function encodeKitty(
 	let offset = 0;
 	let isFirst = true;
 
+	/**
+	 * @invariant offset >= 0 && chunks.length <= offset
+	 * @decreases base64Data.length - offset + 4096
+	 */
 	while (offset < base64Data.length) {
 		const chunk = base64Data.slice(offset, offset + CHUNK_SIZE);
 		const isLast = offset + CHUNK_SIZE >= base64Data.length;
@@ -340,6 +354,7 @@ export function encodeKitty(
 /**
  * Delete a Kitty graphics image by ID.
  * Uses uppercase 'I' to also free the image data.
+ * @ensures names: result.startsWith("\x1b_Ga=d,d=I,i=") && result.endsWith(",q=2\x1b\\") && result.includes(String(imageId))
  */
 export function deleteKittyImage(imageId: int): string {
 	return `\x1b_Ga=d,d=I,i=${imageId},q=2\x1b\\`;
@@ -348,12 +363,16 @@ export function deleteKittyImage(imageId: int): string {
 /**
  * Delete all visible Kitty graphics images.
  * Uses uppercase 'A' to also free the image data.
+ * @ensures freesData: result.startsWith("\x1b_G") && result.includes("d=A") && result.endsWith("\x1b\\")
  */
 export function deleteAllKittyImages(): string {
 	return "\x1b_Ga=d,d=A,q=2\x1b\\";
 }
 
-/** Delete all visible Kitty placements while retaining their uploaded image data. */
+/**
+ * Delete all visible Kitty placements while retaining their uploaded image data.
+ * @ensures keepsData: result.startsWith("\x1b_G") && result.includes("d=a") && result.endsWith("\x1b\\")
+ */
 export function deleteAllKittyPlacements(): string {
 	return "\x1b_Ga=d,d=a,q=2\x1b\\";
 }
@@ -443,6 +462,7 @@ function getRegisteredKittyImageMetadata(line: string): RegisteredKittyImageMeta
 	return controls === undefined ? undefined : getRegisteredKittyImageMetadataFromControls(controls);
 }
 
+/** @ensures positive: result === undefined || result > 0 */
 function getExplicitKittyImageRows(controls: string): number | undefined {
 	const match = /(?:^|,)r=(\d+)(?:,|$)/.exec(controls);
 	const value = match === null ? undefined : match[1];
@@ -451,6 +471,10 @@ function getExplicitKittyImageRows(controls: string): number | undefined {
 	return rows > 0 ? rows : undefined;
 }
 
+/**
+ * @requires fallbackRows > 0
+ * @ensures positive: result > 0
+ */
 function getKittyImageRowsFromControls(controls: string, fallbackRows: number): number {
 	return getExplicitKittyImageRows(controls) ?? fallbackRows;
 }
@@ -547,6 +571,12 @@ export function cropKittyImageLine(line: string, hiddenRows: number, visibleRows
 	return `${line.slice(0, match.index)}\x1b_G${controls.join(",")};${line.slice(match.index + match[0].length)}`;
 }
 
+/**
+ * @requires upperCount >= 1 && upperCount < 1000000
+ * @requires idealCount > 0
+ * @ensures adjacent: result === upperCount || result === upperCount - 1
+ * @ensures positive: result >= 1
+ */
 function chooseLessDistortedCellCount(upperCount: int, idealCount: number): int {
 	if (upperCount <= 1) return upperCount;
 
@@ -812,6 +842,8 @@ const MAX_HYPERLINK_URL_LENGTH = 8192;
  *
  * @param text - The visible text to display
  * @param url - The URL to link to
+ * @ensures tooLong: implies(url.length > 8192, result === text)
+ * @ensures link: implies(url.length <= 2048, result === "\x1b]8;;" + url + "\x1b\\" + text + "\x1b]8;;\x1b\\")
  */
 export function hyperlink(text: string, url: string): string {
 	if (url.length > MAX_HYPERLINK_URL_LENGTH) {

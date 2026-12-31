@@ -25,6 +25,12 @@ function isStackEntry(child: StackChild): child is StackEntry {
 	return !("render" in child);
 }
 
+/**
+ * @requires fallback >= 0
+ * @ensures positive: result >= 0
+ * @ensures missing: implies(value === undefined, result === fallback)
+ * @ensures whole: implies(value !== undefined && Number.isInteger(value) && value >= 0, result === value)
+ */
 function normalizeSize(value: number | undefined, fallback: number): number {
 	return value === undefined || !Number.isFinite(value) ? fallback : Math.max(0, Math.floor(value));
 }

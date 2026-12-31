@@ -157,6 +157,7 @@ export class OutputAccumulator {
 		}
 	}
 
+	/** @ensures Object.is(result, this.currentLineBytes) */
 	getLastLineBytes(): number {
 		return this.currentLineBytes;
 	}

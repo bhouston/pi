@@ -22,6 +22,10 @@ export class Text implements Component {
 		this.customBgFn = customBgFn;
 	}
 
+	/**
+	 * @ensures this.text === text
+	 * @ensures keepsCache: implies(old(this.text) === text, this.cachedText === old(this.cachedText))
+	 */
 	setText(text: string): void {
 		// Renderers often set the same text on every update; keep the wrapped lines then.
 		if (text === this.text) return;

@@ -85,6 +85,7 @@ export class Image implements Component {
 		return this.imageId;
 	}
 
+	/** @ensures this.cachedLines === undefined && this.cachedWidth === undefined */
 	invalidate(): void {
 		this.cachedLines = undefined;
 		this.cachedWidth = undefined;

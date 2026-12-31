@@ -279,6 +279,7 @@ const unquotedAutocompleteSuffixRegex = new RegExp(`(?:(?!${autocompleteSeparato
 // Trigger tokens may be wrapped in prose, e.g. "(@src/foo" or "`@src/foo".
 const autocompleteTokenStartSource = `${autocompleteBoundaryRegex.source}[([{<\`]*`;
 
+/** @ensures plain: implies(!/[\\^$.*+?()[\]{}|-]/.test(value), result === value) */
 function escapeCharacterClass(value: string): string {
 	return value.replace(/[\\^$.*+?()[\]{}|-]/g, "\\$&");
 }
@@ -342,7 +343,10 @@ export class Editor implements Component, Focusable {
 	/** Focusable interface - set by TUI when focus changes */
 	focused: boolean = false;
 
-	/** The open autocomplete menu receives fullscreen viewport keys, such as PageUp/PageDown. */
+	/**
+	 * The open autocomplete menu receives fullscreen viewport keys, such as PageUp/PageDown.
+	 * @ensures result === (this.autocompleteState !== null)
+	 */
 	get capturesViewportInput(): boolean {
 		return this.autocompleteState !== null;
 	}
@@ -490,6 +494,7 @@ export class Editor implements Component, Focusable {
 		}
 	}
 
+	/** @ensures lines: implies(result, this.state.lines.length === 1 && this.state.lines[0] === "") */
 	private isEditorEmpty(): boolean {
 		return this.state.lines.length === 1 && this.state.lines[0] === "";
 	}
@@ -535,6 +540,7 @@ export class Editor implements Component, Focusable {
 		}
 	}
 
+	/** @ensures this.historyIndex === -1 && this.historyDraft === null */
 	private exitHistoryBrowsing(): void {
 		this.historyIndex = -1;
 		this.historyDraft = null;
@@ -556,6 +562,7 @@ export class Editor implements Component, Focusable {
 		}
 	}
 
+	/** @ensures this.visualLayout === undefined */
 	invalidate(): void {
 		this.visualLayout = undefined;
 	}
@@ -1061,6 +1068,7 @@ export class Editor implements Component, Focusable {
 		return [...this.state.lines];
 	}
 
+	/** @ensures Object.is(result.line, this.state.cursorLine) && Object.is(result.col, this.state.cursorCol) */
 	getCursor(): { line: number; col: number } {
 		return { line: this.state.cursorLine, col: this.state.cursorCol };
 	}
@@ -1097,6 +1105,9 @@ export class Editor implements Component, Focusable {
 	 * Normalize text for editor storage:
 	 * - Normalize line endings (\r\n and \r -> \n)
 	 * - Expand tabs to 4 spaces
+	 * @ensures noCarriageReturn: !result.includes("\r")
+	 * @ensures noTab: !result.includes("\t")
+	 * @ensures plain: implies(!text.includes("\r") && !text.includes("\t"), result === text)
 	 */
 	private normalizeText(text: string): string {
 		return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\t/g, "    ");
@@ -1528,6 +1539,12 @@ export class Editor implements Component, Focusable {
 	 * - S = cursor in middle of source line (not clamped to end)
 	 * - T = target line shorter than current visual col
 	 * - U = target line shorter than preferred col
+	 * @requires this.preferredVisualCol === null || Number.isFinite(this.preferredVisualCol)
+	 * @requires Number.isFinite(currentVisualCol) && Number.isFinite(sourceMaxVisualCol) && Number.isFinite(targetMaxVisualCol)
+	 * @ensures fits: result <= targetMaxVisualCol
+	 * @ensures startShort: implies(old(this.preferredVisualCol) === null && targetMaxVisualCol < currentVisualCol, result === targetMaxVisualCol && this.preferredVisualCol === currentVisualCol)
+	 * @ensures startFits: implies(old(this.preferredVisualCol) === null && targetMaxVisualCol >= currentVisualCol, result === currentVisualCol && this.preferredVisualCol === null)
+	 * @ensures restored: implies(old(this.preferredVisualCol) !== null && this.preferredVisualCol === null, result === currentVisualCol || result === old(this.preferredVisualCol))
 	 */
 	private computeVerticalMoveColumn(
 		currentVisualCol: number,
@@ -2143,6 +2160,7 @@ export class Editor implements Component, Focusable {
 	}
 
 	// Slash menu only allowed on the first line of the editor
+	/** @ensures result === (this.state.cursorLine === 0) */
 	private isSlashMenuAllowed(): boolean {
 		return this.state.cursorLine === 0;
 	}
@@ -2155,11 +2173,16 @@ export class Editor implements Component, Focusable {
 		return beforeCursor.trim() === "" || beforeCursor.trim() === "/";
 	}
 
+	/**
+	 * @ensures firstLine: implies(result, this.state.cursorLine === 0 && textBeforeCursor.includes("/"))
+	 * @ensures slash: implies(this.state.cursorLine === 0 && textBeforeCursor.startsWith("/"), result)
+	 */
 	private isInSlashCommandContext(textBeforeCursor: string): boolean {
 		return this.isSlashMenuAllowed() && textBeforeCursor.trimStart().startsWith("/");
 	}
 
 	// A slash command name is being typed: "/mo", not "/model cla" or "/open /tm".
+	/** @ensures context: implies(result, this.state.cursorLine === 0 && textBeforeCursor.includes("/")) */
 	private isInSlashCommandNameContext(textBeforeCursor: string): boolean {
 		return this.isInSlashCommandContext(textBeforeCursor) && !textBeforeCursor.trimStart().includes(" ");
 	}
@@ -2175,12 +2198,22 @@ export class Editor implements Component, Focusable {
 	 * 3. No match -> -1 (keep default highlight)
 	 *
 	 * Matching is case-sensitive and checks item.value only.
+	 * @ensures range: result >= -1 && result < items.length
+	 * @ensures empty: implies(prefix === "", result === -1)
+	 * @ensures prefixed: implies(result >= 0, items[result].value.startsWith(prefix))
+	 * @ensures exact: implies(result >= 0 && items[result].value !== prefix, items.every((item) => item.value !== prefix))
+	 * @ensures none: implies(prefix !== "" && result === -1, items.every((item) => !item.value.startsWith(prefix)))
 	 */
 	private getBestAutocompleteMatchIndex(items: Array<{ value: string; label: string }>, prefix: string): number {
 		if (!prefix) return -1;
 
 		let firstPrefixIndex = -1;
 
+		/**
+		 * @invariant 0 <= i && i <= items.length && firstPrefixIndex >= -1 && firstPrefixIndex < i
+		 * @invariant forall(0, i, (k) => items[k].value !== prefix)
+		 * @invariant firstPrefixIndex === -1 ? forall(0, i, (k) => !items[k].value.startsWith(prefix)) : items[firstPrefixIndex].value.startsWith(prefix)
+		 */
 		for (let i = 0; i < items.length; i++) {
 			const value = items[i]!.value;
 			if (value === prefix) {
@@ -2491,6 +2524,7 @@ export class Editor implements Component, Focusable {
 		this.autocompleteAbort = undefined;
 	}
 
+	/** @ensures this.autocompleteState === null && this.autocompleteList === undefined && this.autocompletePrefix === "" */
 	private clearAutocompleteUi(): void {
 		this.autocompleteState = null;
 		this.autocompleteList = undefined;
@@ -2565,6 +2599,7 @@ export class Editor implements Component, Focusable {
 		return prefix === undefined ? "stale" : "applied";
 	}
 
+	/** @ensures result === (this.autocompleteState !== null) */
 	public isShowingAutocomplete(): boolean {
 		return this.autocompleteState !== null;
 	}

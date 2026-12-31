@@ -25,6 +25,7 @@ export type KeyboardProtocolNegotiationSequence =
 	| { type: "kitty-flags"; flags: number }
 	| { type: "device-attributes" };
 
+/** @ensures starts: implies(result !== undefined, sequence.startsWith("\x1b[?")) */
 export function parseKeyboardProtocolNegotiationSequence(
 	sequence: string,
 ): KeyboardProtocolNegotiationSequence | undefined {
@@ -38,6 +39,11 @@ export function parseKeyboardProtocolNegotiationSequence(
 	return undefined;
 }
 
+/**
+ * @ensures starts: implies(result, sequence.startsWith("\x1b["))
+ * @ensures incomplete: implies(result, !sequence.endsWith("u") && !sequence.endsWith("c"))
+ * @ensures csi: implies(sequence === "\x1b[" || sequence === "\x1b[?" || sequence === "\x1b[?1;2", result)
+ */
 function isKeyboardProtocolNegotiationSequencePrefix(sequence: string): boolean {
 	return sequence === "\x1b[" || /^\x1b\[\?[\d;]*$/.test(sequence);
 }
@@ -61,10 +67,15 @@ export function refreshTerminalDimensions(): void {
 }
 
 // Some Apple Terminal setups send ESC+CR (Alt+Enter) for Shift+Enter (#11559).
+/** @ensures result === (data === "\r" || data === "\x1b\r") */
 function isNativeShiftEnterCandidate(data: string): boolean {
 	return data === "\r" || data === "\x1b\r";
 }
 
+/**
+ * @ensures other: implies(!isShiftPressed || !shouldDetectNativeShiftEnter || (data !== "\r" && data !== "\x1b\r"), result === data)
+ * @ensures shiftEnter: implies(isShiftPressed && shouldDetectNativeShiftEnter && data === "\r", result === "\x1b[13;2u")
+ */
 export function normalizeNativeShiftEnterInput(
 	data: string,
 	shouldDetectNativeShiftEnter: boolean,
@@ -76,6 +87,10 @@ export function normalizeNativeShiftEnterInput(
 	return data;
 }
 
+/**
+ * @ensures other: implies(!isShiftPressed || !isAppleTerminal || (data !== "\r" && data !== "\x1b\r"), result === data)
+ * @ensures shiftEnter: implies(isShiftPressed && isAppleTerminal && data === "\r", result === "\x1b[13;2u")
+ */
 export function normalizeAppleTerminalInput(data: string, isAppleTerminal: boolean, isShiftPressed: boolean): string {
 	return normalizeNativeShiftEnterInput(data, isAppleTerminal, isShiftPressed);
 }
@@ -196,10 +211,12 @@ export class ProcessTerminal implements Terminal {
 		return env;
 	})();
 
+	/** @ensures result === this._kittyProtocolActive */
 	get kittyProtocolActive(): boolean {
 		return this._kittyProtocolActive;
 	}
 
+	/** @ensures result === this._modifyOtherKeysActive */
 	get modifyOtherKeysActive(): boolean {
 		return this._modifyOtherKeysActive;
 	}

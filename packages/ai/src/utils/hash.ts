@@ -1,4 +1,7 @@
-/** Fast deterministic hash to shorten long strings */
+/**
+ * Fast deterministic hash to shorten long strings
+ * @ensures nonEmpty: result.length >= 2 && result.length <= 14
+ */
 export function shortHash(str: string): string {
 	let h1 = 0xdeadbeef;
 	let h2 = 0x41c6ce57;

@@ -56,6 +56,10 @@ export interface TextStyle extends TextAttributes {
 	bg?: Color;
 }
 
+/**
+ * @throws {Error} !Number.isFinite(value)
+ * @ensures Number.isFinite(value)
+ */
 function requireFinite(value: number, name: string): void {
 	if (!Number.isFinite(value)) throw new Error(`${name} must be finite`);
 }
@@ -183,6 +187,10 @@ function indexedToRgb(index: number): RgbColor {
 	return { r: gray, g: gray, b: gray };
 }
 
+/**
+ * @ensures inside: implies(result, forall(0, linear.length, (k) => linear[k] > -0.000001 && linear[k] < 1.000001))
+ * @ensures valid: implies(forall(0, linear.length, (k) => linear[k] >= 0 && linear[k] <= 1), result)
+ */
 function isInSrgbGamut(linear: number[]): boolean {
 	const epsilon = 1e-7;
 	return linear.every((channel) => channel >= -epsilon && channel <= 1 + epsilon);
@@ -257,9 +265,14 @@ export function mixColors(first: Color, second: Color, amount: number, space: Co
 	return oklchColor(a.l + (b.l - a.l) * amount, a.c + (b.c - a.c) * amount, firstHue + hueDelta * amount);
 }
 
+/**
+ * @requires values.length > 0
+ * @ensures inside: 0 <= result && result < values.length
+ */
 function findClosest(values: readonly number[], target: number): int {
 	let closestIndex = 0;
 	let closestDistance = Infinity;
+	/** @invariant 0 <= closestIndex && closestIndex < values.length && 0 <= index && index <= values.length */
 	for (let index = 0; index < values.length; index++) {
 		const distance = Math.abs(target - values[index]);
 		if (distance < closestDistance) {
@@ -270,6 +283,12 @@ function findClosest(values: readonly number[], target: number): int {
 	return closestIndex;
 }
 
+/**
+ * @requires first.r >= 0 && first.r <= 255 && first.g >= 0 && first.g <= 255 && first.b >= 0 && first.b <= 255
+ * @requires second.r >= 0 && second.r <= 255 && second.g >= 0 && second.g <= 255 && second.b >= 0 && second.b <= 255
+ * @ensures distance: result >= 0
+ * @ensures same: implies(first.r === second.r && first.g === second.g && first.b === second.b, result === 0)
+ */
 function colorDistance(first: RgbColor, second: RgbColor): number {
 	const dr = first.r - second.r;
 	const dg = first.g - second.g;
@@ -327,6 +346,7 @@ export function styleText(text: string, options: TextStyle, mode: TerminalColorM
 /**
  * Like `styleText()`, but with precomputed color escape sequences, e.g. cached theme colors.
  * Colors in `options` are ignored.
+ * @ensures plain: implies(!fgAnsi && !bgAnsi && !options.bold && !options.dim && !options.italic && !options.underline && !options.inverse && !options.strikethrough, result === text)
  */
 export function styleTextWithAnsi(
 	text: string,

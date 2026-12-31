@@ -82,6 +82,7 @@ function parseOscColorValue(rawValue: string): RgbColor | undefined {
 	return r !== undefined && g !== undefined && b !== undefined ? { r, g, b } : undefined;
 }
 
+/** @ensures other: implies(!data.startsWith("\x1b"), result === undefined) */
 export function parseTerminalColorSchemeReport(data: string): TerminalColorScheme | undefined {
 	const match = data.match(COLOR_SCHEME_REPORT_PATTERN);
 	if (!match) {

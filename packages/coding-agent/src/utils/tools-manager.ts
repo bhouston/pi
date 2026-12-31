@@ -29,6 +29,13 @@ interface ToolConfig {
 // Map Node's platform/arch to the release target suffix shared by fd and ripgrep.
 // Only x64 and arm64 are mapped. Other architectures (e.g. ARM32 `arm`, `ia32`)
 // must not fall back to x86-64 binaries (#11209).
+/**
+ * @ensures architecture: implies(architecture !== "arm64" && architecture !== "x64", result === undefined)
+ * @ensures arm: implies(architecture === "arm64" && result !== undefined, result.startsWith("aarch64-"))
+ * @ensures intel: implies(architecture === "x64" && result !== undefined, result.startsWith("x86_64-"))
+ * @ensures windows: implies(plat === "win32" && result !== undefined, result.endsWith(".zip"))
+ * @ensures known: implies((plat === "darwin" || plat === "linux" || plat === "win32") && (architecture === "arm64" || architecture === "x64"), result !== undefined)
+ */
 function getReleaseTarget(plat: string, architecture: string): string | undefined {
 	const archStr = architecture === "arm64" ? "aarch64" : architecture === "x64" ? "x86_64" : undefined;
 	if (!archStr) return undefined;

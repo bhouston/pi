@@ -45,6 +45,7 @@ export function renderSystemMessageUpdate(message: SystemMessage): string {
  * all of `text` alive, so a short excerpt kept from a large text (a 500-character error message cut from a megabyte
  * response body) would keep the whole text alive as long as the excerpt lives. Appending a character and slicing it off
  * again makes V8 copy just the slice.
+ * @ensures same: result === text.slice(start, end === undefined ? text.length : end)
  */
 export function ownedSlice(text: string, start: int, end?: int): string {
 	return `${text.slice(start, end ?? text.length)} `.slice(0, -1);

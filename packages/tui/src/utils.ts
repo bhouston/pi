@@ -66,7 +66,15 @@ export const cjkPunctuationRegex = new RegExp(
 export const autocompleteSeparatorRegex = new RegExp(`(?:\\s|${cjkPunctuationRegex.source})`, "u");
 export const autocompleteBoundaryRegex = new RegExp(`(?:^|${autocompleteSeparatorRegex.source})`, "u");
 
+/**
+ * @ensures empty: implies(str.length === 0, result)
+ * @ensures everyUnit: result === forall(0, str.length, (k) => str.charCodeAt(k) >= 0x20 && str.charCodeAt(k) <= 0x7e)
+ */
 function isPrintableAscii(str: string): boolean {
+	/**
+	 * @invariant 0 <= i && i <= str.length && forall(0, i, (k) => str.charCodeAt(k) >= 0x20 && str.charCodeAt(k) <= 0x7e)
+	 * @decreases str.length - i
+	 */
 	for (let i = 0; i < str.length; i++) {
 		const code = str.charCodeAt(i);
 		if (code < 0x20 || code > 0x7e) {
@@ -183,6 +191,13 @@ function finalizeTruncatedResult(
  * Cyrillic, punctuation, arrows, box drawing, symbols, kana, CJK ideographs and fullwidth forms. These ranges
  * hold no combining marks, joiners, variation selectors, Hangul jamo or surrogates, so no Unicode
  * grapheme rule can join two of them.
+ * @requires code >= 0 && code <= 0xffff
+ * @ensures noSurrogate: implies(result, code < 0xd800 || code > 0xdfff)
+ * @ensures noControl: implies(result, code >= 0x20 && code !== 0x7f)
+ * @ensures noCombining: implies(result, code < 0x300 || code > 0x36f)
+ * @ensures noJoinerOrSelector: implies(result, code !== 0x200d && code !== 0xad && !(code >= 0xfe00 && code <= 0xfe0f))
+ * @ensures noHangulJamo: implies(result, code < 0x1100 || code > 0x11ff)
+ * @ensures ascii: implies(code >= 0x20 && code <= 0x7e, result)
  */
 function isStandaloneGraphemeUnit(code: int): boolean {
 	if (code >= 0x20 && code <= 0x7e) return true;
@@ -205,7 +220,15 @@ function isStandaloneGraphemeUnit(code: int): boolean {
 	);
 }
 
+/**
+ * @ensures ascii: implies(text.length === 0, result)
+ * @ensures noSurrogate: implies(result, forall(0, text.length, (k) => text.charCodeAt(k) >= 0x20 && !(text.charCodeAt(k) >= 0xd800 && text.charCodeAt(k) <= 0xdfff)))
+ */
 function isStandaloneGraphemeRun(text: string): boolean {
+	/**
+	 * @invariant 0 <= i && i <= text.length && forall(0, i, (k) => text.charCodeAt(k) >= 0x20 && !(text.charCodeAt(k) >= 0xd800 && text.charCodeAt(k) <= 0xdfff))
+	 * @decreases text.length - i
+	 */
 	for (let i = 0; i < text.length; i++) {
 		if (!isStandaloneGraphemeUnit(text.charCodeAt(i))) return false;
 	}
@@ -392,11 +415,19 @@ export function visibleWidth(str: string): number {
 	return width;
 }
 
-/** Remove ANSI, OSC, and APC control sequences while preserving visible text. */
+/**
+ * Remove ANSI, OSC, and APC control sequences while preserving visible text.
+ * @ensures shorter: result.length <= str.length
+ * @ensures plain: implies(!str.includes("\x1b"), result === str)
+ */
 export function stripTerminalSequences(str: string): string {
 	if (!str.includes("\x1b")) return str;
 	let result = "";
 	let i = 0;
+	/**
+	 * @invariant 0 <= i && i <= str.length && result.length <= i
+	 * @decreases str.length - i
+	 */
 	while (i < str.length) {
 		const ansi = extractAnsiCode(str, i);
 		if (ansi) {
@@ -409,9 +440,17 @@ export function stripTerminalSequences(str: string): string {
 	return result;
 }
 
+/**
+ * @ensures shorter: result.length <= str.length
+ * @ensures plain: implies(!str.includes("\x1b"), result === "")
+ */
 function extractAnsiCodes(str: string): string {
 	let result = "";
 	let i = str.indexOf("\x1b");
+	/**
+	 * @invariant -1 <= i && i <= str.length && result.length <= str.length && (i === -1 || result.length <= i) && implies(!str.includes("\x1b"), result === "" && i === -1)
+	 * @decreases i === -1 ? 0 : str.length - i + 1
+	 */
 	while (i !== -1) {
 		const length = ansiCodeLength(str, i);
 		if (length > 0) {
@@ -432,9 +471,15 @@ const WHITESPACE_REGEX = /\s/;
  * Whether a token's visible text is only whitespace. Codes closing a styled word attach to the following space,
  * e.g. "\x1b[22m ", so they are skipped. Stops at the first visible non-whitespace text without allocating a
  * stripped copy, because styled words reach this check on every wrap.
+ * @ensures empty: implies(token.length === 0, result)
+ * @ensures visible: implies(token.length > 0 && token.charCodeAt(0) > 0x20 && token.charCodeAt(0) < 0x80, !result)
  */
 function isWhitespaceToken(token: string): boolean {
 	let i = 0;
+	/**
+	 * @invariant 0 <= i && i <= token.length && implies(token.length > 0 && token.charCodeAt(0) > 0x20 && token.charCodeAt(0) < 0x80, i === 0)
+	 * @decreases token.length - i
+	 */
 	while (i < token.length) {
 		const code = token.charCodeAt(i);
 		if (code === 0x1b) {
@@ -454,7 +499,10 @@ function isWhitespaceToken(token: string): boolean {
 
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]+/g;
 
-/** Replace each run of C0 and C1 control characters (ESC, BEL, newlines, ...) with one space. */
+/**
+ * Replace each run of C0 and C1 control characters (ESC, BEL, newlines, ...) with one space.
+ * @ensures shorter: result.length <= str.length
+ */
 export function replaceControlCharacters(str: string): string {
 	return str.replace(CONTROL_CHARACTERS, " ");
 }
@@ -558,6 +606,10 @@ export function normalizeTerminalOutput(str: string): string {
 
 /**
  * Extract ANSI escape sequences from a string at the given position.
+ * @requires pos >= 0
+ * @ensures sameLength: result === null || (result.length === result.code.length && result.length >= 3 && pos + result.length <= str.length)
+ * @ensures text: result === null || result.code === str.substring(pos, pos + result.length)
+ * @ensures plain: implies(pos < str.length && str.charCodeAt(pos) !== 0x1b, result === null)
  */
 export function extractAnsiCode(str: string, pos: int): { code: string; length: int } | null {
 	const length = ansiCodeLength(str, pos);
@@ -567,10 +619,16 @@ export function extractAnsiCode(str: string, pos: int): { code: string; length: 
 /**
  * Width of printable ASCII, box drawing, block elements, tabs, and ANSI escape sequences, or -1
  * for anything else. Combining marks and joiners fall back to whole-string grapheme segmentation.
+ * @ensures range: result >= -1 && result <= 3 * str.length
+ * @ensures empty: implies(str.length === 0, result === 0)
  */
 function simpleVisibleWidth(str: string): int {
 	let width = 0;
 	let i = 0;
+	/**
+	 * @invariant 0 <= i && i <= str.length && 0 <= width && width <= 3 * i
+	 * @decreases str.length - i
+	 */
 	while (i < str.length) {
 		const code = str.charCodeAt(i);
 		if ((code >= 0x20 && code <= 0x7e) || (code >= 0x2500 && code <= 0x259f)) {
@@ -590,7 +648,14 @@ function simpleVisibleWidth(str: string): int {
 	return width;
 }
 
-/** Length of the ANSI/OSC/APC escape sequence starting at `pos`, or 0 if there is none. */
+/**
+ * Length of the ANSI/OSC/APC escape sequence starting at `pos`, or 0 if there is none.
+ * @requires pos >= 0
+ * @ensures inside: result >= 0 && (result === 0 || (result >= 3 && pos + result <= str.length))
+ * @ensures starts: implies(result > 0, str.charCodeAt(pos) === 0x1b)
+ * @ensures introducer: implies(result > 0, str.charAt(pos + 1) === "[" || str.charAt(pos + 1) === "]" || str.charAt(pos + 1) === "_")
+ * @ensures visible: implies(pos < str.length && str.charCodeAt(pos) !== 0x1b, result === 0)
+ */
 function ansiCodeLength(str: string, pos: int): int {
 	if (pos >= str.length || str.charCodeAt(pos) !== 0x1b) return 0;
 
@@ -598,6 +663,10 @@ function ansiCodeLength(str: string, pos: int): int {
 
 	// CSI sequence: ESC [ ... m/G/K/H/J
 	if (next === "[") {
+		/**
+		 * @invariant pos + 2 <= j
+		 * @decreases str.length - j
+		 */
 		for (let j = pos + 2; j < str.length; j++) {
 			const c = str.charCodeAt(j);
 			// m, G, K, H, J
@@ -611,6 +680,10 @@ function ansiCodeLength(str: string, pos: int): int {
 	// APC sequence: ESC _ ... BEL or ESC _ ... ST (ESC \)
 	// Used for cursor marker and application-specific commands
 	if (next === "]" || next === "_") {
+		/**
+		 * @invariant pos + 2 <= j
+		 * @decreases str.length - j
+		 */
 		for (let j = pos + 2; j < str.length; j++) {
 			const c = str.charCodeAt(j);
 			if (c === 0x07) return j + 1 - pos;
@@ -630,6 +703,11 @@ interface ActiveHyperlink {
 	terminator: Osc8Terminator;
 }
 
+/**
+ * @ensures other: implies(!ansiCode.startsWith("\x1b]8;"), result === undefined)
+ * @ensures url: result === null || result === undefined || result.url.length > 0
+ * @ensures terminator: result === null || result === undefined || ansiCode.endsWith("\x07") === (result.terminator === "\x07")
+ */
 function parseOsc8Hyperlink(ansiCode: string): ActiveHyperlink | null | undefined {
 	if (!ansiCode.startsWith("\x1b]8;")) {
 		return undefined;
@@ -650,10 +728,15 @@ function parseOsc8Hyperlink(ansiCode: string): ActiveHyperlink | null | undefine
 	return { params, url, terminator };
 }
 
+/**
+ * @ensures framed: result.startsWith("\x1b]8;") && result.endsWith(hyperlink.terminator)
+ * @ensures length: result.length === 5 + hyperlink.params.length + hyperlink.url.length + hyperlink.terminator.length
+ */
 function formatOsc8Hyperlink(hyperlink: ActiveHyperlink): string {
 	return `\x1b]8;${hyperlink.params};${hyperlink.url}${hyperlink.terminator}`;
 }
 
+/** @ensures closes: result === "\x1b]8;;" + terminator */
 function formatOsc8Close(terminator: Osc8Terminator): string {
 	return `\x1b]8;;${terminator}`;
 }
@@ -831,6 +914,10 @@ class AnsiCodeTracker {
 		}
 	}
 
+	/**
+	 * @ensures !this.bold && !this.dim && !this.italic && !this.underline && !this.blink && !this.inverse && !this.hidden && !this.strikethrough
+	 * @ensures colors: this.fgColor === null && this.bgColor === null
+	 */
 	private reset(): void {
 		this.bold = false;
 		this.dim = false;
@@ -845,7 +932,12 @@ class AnsiCodeTracker {
 		// SGR reset does not affect OSC 8 hyperlink state
 	}
 
-	/** Clear all state for reuse. */
+	/**
+	 * Clear all state for reuse.
+	 * @ensures !this.bold && !this.dim && !this.italic && !this.underline && !this.blink && !this.inverse && !this.hidden && !this.strikethrough
+	 * @ensures colors: this.fgColor === null && this.bgColor === null
+	 * @ensures link: this.activeHyperlink === null
+	 */
 	clear(): void {
 		this.reset();
 		this.activeHyperlink = null;
@@ -875,6 +967,10 @@ class AnsiCodeTracker {
 		return this.bgColor ? `\x1b[${this.bgColor}m` : "";
 	}
 
+	/**
+	 * @ensures attributes: implies(this.bold || this.underline || this.inverse || this.strikethrough, result)
+	 * @ensures none: implies(result === false, this.fgColor === null && this.bgColor === null)
+	 */
 	hasActiveCodes(): boolean {
 		return (
 			this.bold ||
@@ -1159,6 +1255,8 @@ export const PUNCTUATION_REGEX = /[(){}[\]<>.,;:'"!?+\-=*/\\|&%^$#@~`]/;
 
 /**
  * Check if a character is whitespace.
+ * @ensures blank: implies(char === " " || char === "\t" || char === "\n", result)
+ * @ensures letter: implies(char === "a" || char === "Z" || char === "0" || char === "" || char === "-", !result)
  */
 export function isWhitespaceChar(char: string): boolean {
 	return /\s/.test(char);

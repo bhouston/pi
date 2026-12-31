@@ -75,6 +75,8 @@ export function computeFileLists(fileOps: FileOperations): { readFiles: string[]
 
 /**
  * Format file operations as XML tags for summary.
+ * @ensures none: implies(readFiles.length === 0 && modifiedFiles.length === 0, result === "")
+ * @ensures some: implies(readFiles.length > 0 || modifiedFiles.length > 0, result.length > 0)
  */
 export function formatFileOperations(readFiles: string[], modifiedFiles: string[]): string {
 	const sections: string[] = [];
@@ -98,6 +100,9 @@ const TOOL_RESULT_MAX_CHARS = 2000;
 /**
  * Truncate text to a maximum character length for summarization.
  * Keeps the beginning and appends a truncation marker.
+ * @requires maxChars >= 0
+ * @ensures short: implies(text.length <= maxChars, result === text)
+ * @ensures marker: implies(text.length > maxChars, result.endsWith(" more characters truncated]"))
  */
 function truncateForSummary(text: string, maxChars: int): string {
 	if (text.length <= maxChars) return text;

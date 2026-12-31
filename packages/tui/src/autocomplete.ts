@@ -10,10 +10,16 @@ const tokenStartRegex = new RegExp(`${autocompleteBoundaryRegex.source}$`, "u");
 // Opening wrappers that may precede a path in prose, mapped to their closing counterpart.
 const PATH_WRAPPERS: Record<string, string> = { "(": ")", "[": "]", "{": "}", "<": ">", "`": "`" };
 
+/**
+ * @ensures noBackslash: !result.includes("\\")
+ * @ensures sameLength: result.length === value.length
+ * @ensures plain: implies(!value.includes("\\"), result === value)
+ */
 function toDisplayPath(value: string): string {
 	return value.replace(/\\/g, "/");
 }
 
+/** @ensures plain: implies(!/[.*+?^${}()|[\]\\]/.test(value), result === value) */
 function escapeRegex(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -69,10 +75,21 @@ function stripLeadingWrappers(token: string): string {
 	return result;
 }
 
+/**
+ * @ensures quote: result === null || (result >= 0 && result < text.length && text.charAt(result) === '"')
+ * @ensures lastQuote: result === null || forall(result + 1, text.length, (k) => text.charAt(k) !== '"')
+ * @ensures none: implies(!text.includes('"'), result === null)
+ */
 function findUnclosedQuoteStart(text: string): number | null {
 	let inQuotes = false;
 	let quoteStart = -1;
 
+	/**
+	 * @invariant 0 <= i && i <= text.length && quoteStart >= -1 && quoteStart < i
+	 * @invariant implies(inQuotes, quoteStart >= 0 && text.charAt(quoteStart) === '"' && forall(quoteStart + 1, i, (k) => text.charAt(k) !== '"'))
+	 * @invariant implies(quoteStart === -1, !inQuotes && forall(0, i, (k) => text.charAt(k) !== '"'))
+	 * @decreases text.length - i
+	 */
 	for (let i = 0; i < text.length; i += 1) {
 		if (text[i] === '"') {
 			inQuotes = !inQuotes;
@@ -113,6 +130,10 @@ function extractQuotedPrefix(text: string): string | null {
 	return text.slice(quoteStart);
 }
 
+/**
+ * @ensures parts: prefix === (result.isAtPrefix ? "@" : "") + (result.isQuotedPrefix ? '"' : "") + result.rawPrefix
+ * @ensures plain: implies(!result.isAtPrefix && !result.isQuotedPrefix, !prefix.startsWith("@") && !prefix.startsWith('"'))
+ */
 function parsePathPrefix(prefix: string): { rawPrefix: string; isAtPrefix: boolean; isQuotedPrefix: boolean } {
 	if (prefix.startsWith('@"')) {
 		return { rawPrefix: prefix.slice(2), isAtPrefix: true, isQuotedPrefix: true };
@@ -606,6 +627,11 @@ export class CombinedAutocompleteProvider implements AutocompleteProvider {
 		return { baseDir, query, displayBase };
 	}
 
+	/**
+	 * @ensures noBackslash: !result.includes("\\")
+	 * @ensures root: implies(displayBase === "/", result.startsWith("/") && result.length === relativePath.length + 1)
+	 * @ensures joined: implies(displayBase !== "/", result.length === displayBase.length + relativePath.length)
+	 */
 	private scopedPathForDisplay(displayBase: string, relativePath: string): string {
 		const normalizedRelativePath = toDisplayPath(relativePath);
 		if (displayBase === "/") {

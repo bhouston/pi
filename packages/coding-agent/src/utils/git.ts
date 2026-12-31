@@ -81,12 +81,17 @@ function decodeForValidation(value: string): string | null {
 	}
 }
 
+/**
+ * @ensures slash: implies(!allowSlash && value.includes("/"), result)
+ * @ensures backslash: implies(value.includes("\\"), result)
+ */
 function hasUnsafeGitInstallPart(value: string, allowSlash: boolean): boolean {
 	const decoded = decodeForValidation(value);
 	if (decoded === null) {
 		return true;
 	}
 	const candidates = [value, decoded];
+	/** @invariant 0 <= index && index <= candidates.length && implies(index > 0, !value.includes("\\") && (allowSlash || !value.includes("/"))) */
 	for (let index = 0; index < candidates.length; index++) {
 		const candidate = candidates[index];
 		if (candidate.includes("\0") || candidate.includes("\\") || candidate.startsWith("/")) {
@@ -103,6 +108,12 @@ function hasUnsafeGitInstallPart(value: string, allowSlash: boolean): boolean {
 	return false;
 }
 
+/**
+ * @ensures absolute: implies(args.path.startsWith("/"), result === null)
+ * @ensures host: implies(args.host === "", result === null)
+ * @ensures parts: implies(result !== null, result.repo === args.repo && result.host === args.host && result.ref === args.ref)
+ * @ensures pinned: implies(result !== null, result.pinned === (args.ref !== undefined && args.ref !== ""))
+ */
 function buildGitSource(args: { repo: string; host: string; path: string; ref?: string }): GitSource | null {
 	if (args.path.startsWith("/")) {
 		return null;

@@ -4,6 +4,10 @@ import type { int } from "@verifyscript/core";
 const IMAGE_TYPE_SNIFF_BYTES = 4100;
 const PNG_SIGNATURE = Object.freeze([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+/**
+ * @requires buffer.length <= 1000000000
+ * @ensures known: result === null || result === "image/jpeg" || result === "image/png" || result === "image/gif" || result === "image/webp" || result === "image/bmp"
+ */
 export function detectSupportedImageMimeType(buffer: Uint8Array): string | null {
 	const jpegSignature = [0xff, 0xd8, 0xff];
 	const pngSignature = [...PNG_SIGNATURE];
@@ -36,14 +40,23 @@ export async function detectSupportedImageMimeTypeFromFile(filePath: string): Pr
 	}
 }
 
+/** @ensures header: implies(result, buffer.length >= 16) */
 function isPng(buffer: Uint8Array): boolean {
 	return (
 		buffer.length >= 16 && readUint32BE(buffer, PNG_SIGNATURE.length) === 13 && startsWithAscii(buffer, 12, "IHDR")
 	);
 }
 
+/**
+ * @requires buffer.length <= 1000000000
+ * @ensures short: implies(result, buffer.length >= 16)
+ */
 function isAnimatedPng(buffer: Uint8Array): boolean {
 	let offset: int = PNG_SIGNATURE.length;
+	/**
+	 * @invariant offset >= 8 && offset <= buffer.length + 8
+	 * @decreases buffer.length + 8 - offset
+	 */
 	while (offset + 8 <= buffer.length) {
 		const chunkLength = readUint32BE(buffer, offset);
 		const chunkTypeOffset = offset + 4;
@@ -57,6 +70,7 @@ function isAnimatedPng(buffer: Uint8Array): boolean {
 	return false;
 }
 
+/** @ensures header: implies(result, buffer.length >= 26) */
 function isBmp(buffer: Uint8Array): boolean {
 	if (buffer.length < 26) return false;
 
@@ -83,10 +97,20 @@ function isBmp(buffer: Uint8Array): boolean {
 	return colorPlanes === 1 && [1, 4, 8, 16, 24, 32].includes(bitsPerPixel);
 }
 
+/**
+ * @requires offset >= 0 && offset <= 1000000000000
+ * @ensures range: result >= 0 && result <= 0xffff
+ * @ensures value: implies(offset + 1 < buffer.length, result === buffer[offset] + 256 * buffer[offset + 1])
+ */
 function readUint16LE(buffer: Uint8Array, offset: int): int {
 	return (buffer[offset] ?? 0) + ((buffer[offset + 1] ?? 0) << 8);
 }
 
+/**
+ * @requires offset >= 0 && offset <= 1000000000000
+ * @ensures range: result >= 0 && result <= 0xffffffff
+ * @ensures value: implies(offset + 3 < buffer.length, result === 16777216 * buffer[offset] + 65536 * buffer[offset + 1] + 256 * buffer[offset + 2] + buffer[offset + 3])
+ */
 function readUint32BE(buffer: Uint8Array, offset: int): int {
 	return (
 		(buffer[offset] ?? 0) * 0x1000000 +
@@ -96,6 +120,11 @@ function readUint32BE(buffer: Uint8Array, offset: int): int {
 	);
 }
 
+/**
+ * @requires offset >= 0 && offset <= 1000000000000
+ * @ensures range: result >= 0 && result <= 0xffffffff
+ * @ensures value: implies(offset + 3 < buffer.length, result === buffer[offset] + 256 * buffer[offset + 1] + 65536 * buffer[offset + 2] + 16777216 * buffer[offset + 3])
+ */
 function readUint32LE(buffer: Uint8Array, offset: int): int {
 	return (
 		(buffer[offset] ?? 0) +
@@ -105,13 +134,24 @@ function readUint32LE(buffer: Uint8Array, offset: int): int {
 	);
 }
 
+/**
+ * @ensures short: implies(result, buffer.length >= bytes.length)
+ * @ensures prefix: implies(result, forall(0, bytes.length, (i) => buffer[i] === bytes[i]))
+ * @ensures found: implies(buffer.length >= bytes.length && forall(0, bytes.length, (i) => buffer[i] === bytes[i]), result)
+ */
 function startsWith(buffer: Uint8Array, bytes: readonly number[]): boolean {
 	if (buffer.length < bytes.length) return false;
 	return bytes.every((byte, index) => buffer[index] === byte);
 }
 
+/**
+ * @requires offset >= 0 && offset <= 1000000000000
+ * @ensures short: implies(result, buffer.length >= offset + text.length)
+ * @ensures match: implies(result, forall(0, text.length, (i) => buffer[offset + i] === text.charCodeAt(i)))
+ */
 function startsWithAscii(buffer: Uint8Array, offset: int, text: string): boolean {
 	if (buffer.length < offset + text.length) return false;
+	/** @invariant 0 <= index && index <= text.length && forall(0, index, (i) => buffer[offset + i] === text.charCodeAt(i)) */
 	for (let index = 0; index < text.length; index++) {
 		if (buffer[offset + index] !== text.charCodeAt(index)) return false;
 	}

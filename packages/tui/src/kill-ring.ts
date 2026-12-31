@@ -27,7 +27,11 @@ export class KillRing {
 		}
 	}
 
-	/** Get most recent entry without modifying the ring. */
+	/**
+	 * Get most recent entry without modifying the ring.
+	 * @ensures none: (result === undefined) === (this.ring.length === 0)
+	 * @ensures last: implies(this.ring.length > 0, result === this.ring[this.ring.length - 1])
+	 */
 	peek(): string | undefined {
 		return this.ring.length > 0 ? this.ring[this.ring.length - 1] : undefined;
 	}
@@ -40,6 +44,7 @@ export class KillRing {
 		}
 	}
 
+	/** @ensures result === this.ring.length */
 	get length(): number {
 		return this.ring.length;
 	}

@@ -59,6 +59,7 @@ export class Input implements Component, Focusable {
 		this.placeholderStyle = options.placeholderStyle ?? ((text) => text);
 	}
 
+	/** @ensures result === this.value */
 	getValue(): string {
 		return this.value;
 	}
@@ -416,6 +417,7 @@ export class Input implements Component, Focusable {
 		this.cursor += cleanText.length;
 	}
 
+	/** @ensures this.value === old(this.value) */
 	invalidate(): void {
 		// No cached state to invalidate currently
 	}

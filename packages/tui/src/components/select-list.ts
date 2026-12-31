@@ -7,7 +7,13 @@ const DEFAULT_PRIMARY_COLUMN_WIDTH = 32;
 const PRIMARY_COLUMN_GAP = 2;
 const MIN_DESCRIPTION_WIDTH = 10;
 
+/** @ensures oneLine: !result.includes("\n") && !result.includes("\r") */
 const normalizeToSingleLine = (text: string): string => text.replace(/[\r\n]+/g, " ").trim();
+/**
+ * @requires min <= max && !Number.isNaN(value)
+ * @ensures range: result >= min && result <= max
+ * @ensures inside: implies(min <= value && value <= max, result === value)
+ */
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(value, max));
 
 export interface SelectItem {
@@ -66,10 +72,15 @@ export class SelectList implements Component {
 		this.selectedIndex = 0;
 	}
 
+	/**
+	 * @ensures range: this.selectedIndex >= 0 && (this.filteredItems.length === 0 || this.selectedIndex < this.filteredItems.length)
+	 * @ensures same: implies(0 <= index && index < this.filteredItems.length, this.selectedIndex === index)
+	 */
 	setSelectedIndex(index: int): void {
 		this.selectedIndex = Math.max(0, Math.min(index, this.filteredItems.length - 1));
 	}
 
+	/** @ensures Object.is(this.selectedIndex, old(this.selectedIndex)) */
 	invalidate(): void {
 		// No cached state to invalidate currently
 	}
@@ -264,6 +275,7 @@ export class SelectList implements Component {
 		return truncateToWidth(truncatedValue, maxWidth, "");
 	}
 
+	/** @ensures result === (item.label === "" ? item.value : item.label) */
 	private getDisplayValue(item: SelectItem): string {
 		return item.label || item.value;
 	}

@@ -44,6 +44,12 @@ function isRetryableProviderError(error: ProviderError): boolean {
 	);
 }
 
+/**
+ * @requires Number.isFinite(delayMs)
+ * @ensures same: result === delayMs
+ * @ensures cap: implies(maxRetryDelayMs !== undefined && maxRetryDelayMs > 0, result <= maxRetryDelayMs)
+ * @ensures defaultCap: implies(maxRetryDelayMs === undefined, result <= 60000)
+ */
 function validateServerRetryDelayMs(
 	delayMs: number,
 	maxRetryDelayMs: number | undefined,

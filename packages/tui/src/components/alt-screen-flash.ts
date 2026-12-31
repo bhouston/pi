@@ -40,6 +40,7 @@ export class AltScreenFlashContainer implements Component {
 		this.entries.length = 0;
 	}
 
+	/** @ensures this.entries.length === old(this.entries.length) */
 	invalidate(): void {}
 
 	render(width: number): string[] {

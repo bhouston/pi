@@ -34,6 +34,11 @@ function parseProxyTargetUrl(targetUrl: string | URL): URL | undefined {
 	}
 }
 
+/**
+ * @ensures other: implies(!host.startsWith("[") || !host.endsWith("]"), result === host)
+ * @ensures shorter: result.length <= host.length
+ * @ensures address: implies(host === "[::1]", result === "::1")
+ */
 function stripBrackets(host: string): string {
 	return host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
 }

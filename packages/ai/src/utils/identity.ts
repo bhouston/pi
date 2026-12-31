@@ -71,7 +71,10 @@ export function mergeClientIdentity(...sources: (ClientIdentity | undefined)[]):
 
 const DEFAULT_CLIENT = "pi-ai";
 
-/** The version in the detailed `User-Agent`. */
+/**
+ * The version in the detailed `User-Agent`.
+ * @ensures given: implies(identity !== undefined && identity.version !== undefined, result === identity.version)
+ */
 export function getClientVersion(identity?: ClientIdentity): string {
 	return identity?.version ?? PI_AI_VERSION;
 }
@@ -120,6 +123,10 @@ function isFirstParty(target: ClientIdentityTarget): boolean {
 	}
 }
 
+/**
+ * @ensures provider: implies(target.provider === "openrouter", result)
+ * @ensures host: implies(target.provider !== "openrouter", result === target.baseUrl.includes("openrouter.ai"))
+ */
 function isOpenRouter(target: ClientIdentityTarget): boolean {
 	return target.provider === "openrouter" || target.baseUrl.includes("openrouter.ai");
 }

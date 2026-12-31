@@ -23,10 +23,19 @@ export function isWaylandSession(env: NodeJS.ProcessEnv = process.env): boolean 
 	return Boolean(env.WAYLAND_DISPLAY) || env.XDG_SESSION_TYPE === "wayland";
 }
 
+/**
+ * @ensures parameters: implies(mimeType === "image/png; charset=utf-8", result === "image/png")
+ * @ensures plain: implies(mimeType === "image/png", result === "image/png")
+ * @ensures lower: implies(mimeType === "IMAGE/PNG", result === "image/png")
+ */
 function baseMimeType(mimeType: string): string {
 	return mimeType.split(";")[0]?.trim().toLowerCase() ?? mimeType.toLowerCase();
 }
 
+/**
+ * @ensures png: implies(mimeType === "image/png", result === "png")
+ * @ensures known: result === null || result === "png" || result === "jpg" || result === "webp" || result === "gif"
+ */
 export function extensionForImageMimeType(mimeType: string): string | null {
 	switch (baseMimeType(mimeType)) {
 		case "image/png":

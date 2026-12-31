@@ -376,10 +376,21 @@ const KITTY_FUNCTIONAL_KEY_EQUIVALENTS = new Map<int, int>([
 	[57426, -10], // FUNCTIONAL_CODEPOINTS.delete
 ]);
 
+/**
+ * @ensures digits: implies(codepoint >= 57399 && codepoint <= 57408, result === codepoint - 57351)
+ * @ensures left: implies(codepoint === 57417, result === -4)
+ * @ensures other: implies(codepoint < 57399 || codepoint > 57426, result === codepoint)
+ */
 function normalizeKittyFunctionalCodepoint(codepoint: int): int {
 	return KITTY_FUNCTIONAL_KEY_EQUIVALENTS.get(codepoint) ?? codepoint;
 }
 
+/**
+ * @requires modifier >= 0 && modifier <= 255
+ * @ensures lowercase: implies(modifier === 1 && codepoint >= 65 && codepoint <= 90, result === codepoint + 32)
+ * @ensures other: implies(codepoint < 65 || codepoint > 90, result === codepoint)
+ * @ensures noShift: implies(modifier === 0 || modifier === 4, result === codepoint)
+ */
 function normalizeShiftedLetterIdentityCodepoint(codepoint: int, modifier: int): int {
 	const effectiveModifier = modifier & ~LOCK_MASK;
 	if ((effectiveModifier & MODIFIERS.shift) !== 0 && codepoint >= 65 && codepoint <= 90) {
@@ -388,6 +399,11 @@ function normalizeShiftedLetterIdentityCodepoint(codepoint: int, modifier: int):
 	return codepoint;
 }
 
+/**
+ * @requires codepoint === undefined || (Number.isInteger(codepoint) && codepoint >= 0 && codepoint <= 0x10ffff)
+ * @requires Number.isInteger(modifier) && modifier >= 0 && modifier < 256
+ * @ensures none: implies(codepoint === undefined, result === undefined)
+ */
 function getLogicalShiftedSymbolCandidate(
 	codepoint: number | undefined,
 	modifier: number,
@@ -516,6 +532,7 @@ const LEGACY_SEQUENCE_KEY_IDS: Record<string, KeyId> = {
 
 type LegacyModifierKey = keyof typeof LEGACY_SHIFT_SEQUENCES;
 
+/** @ensures listed: result === sequences.some((sequence) => sequence === data) */
 const matchesLegacySequence = (data: string, sequences: readonly string[]): boolean => sequences.includes(data);
 
 const matchesLegacyModifierSequence = (data: string, key: LegacyModifierKey, modifier: number): boolean => {
@@ -557,6 +574,9 @@ let _lastEventType: KeyEventType = "press";
 /**
  * Check if the last parsed key event was a key release.
  * Only meaningful when Kitty keyboard protocol with flag 2 is active.
+ * @ensures paste: implies(data.includes("\x1b[200~"), !result)
+ * @ensures release: implies(data.includes(":3u") && !data.includes("\x1b[200~"), result)
+ * @ensures eventType: implies(result, data.includes(":3"))
  */
 export function isKeyRelease(data: string): boolean {
 	// Don't treat bracketed paste content as key release, even if it contains
@@ -590,6 +610,9 @@ export function isKeyRelease(data: string): boolean {
 /**
  * Check if the last parsed key event was a key repeat.
  * Only meaningful when Kitty keyboard protocol with flag 2 is active.
+ * @ensures paste: implies(data.includes("\x1b[200~"), !result)
+ * @ensures repeat: implies(data.includes(":2u") && !data.includes("\x1b[200~"), result)
+ * @ensures eventType: implies(result, data.includes(":2"))
  */
 export function isKeyRepeat(data: string): boolean {
 	// Don't treat bracketed paste content as key repeat, even if it contains
@@ -616,6 +639,10 @@ export function isKeyRepeat(data: string): boolean {
 	return false;
 }
 
+/**
+ * @ensures missing: implies(eventTypeStr === undefined || eventTypeStr === "", result === "press")
+ * @ensures known: implies(eventTypeStr === "2", result === "repeat") && implies(eventTypeStr === "3", result === "release") && implies(eventTypeStr === "1", result === "press")
+ */
 function parseEventType(eventTypeStr: string | undefined): KeyEventType {
 	if (!eventTypeStr) return "press";
 	const eventType = parseInt(eventTypeStr, 10);
@@ -771,6 +798,7 @@ function matchesKittySequence(data: string, expectedCodepoint: number, expectedM
 	return false;
 }
 
+/** @ensures empty: implies(data === "", result === null) */
 function parseModifyOtherKeysSequence(data: string): ParsedModifyOtherKeysSequence | null {
 	const match = data.match(/^\x1b\[27;(\d+);(\d+)~$/);
 	if (!match) return null;
@@ -783,6 +811,7 @@ function parseModifyOtherKeysSequence(data: string): ParsedModifyOtherKeysSequen
  * Match xterm modifyOtherKeys format: CSI 27 ; modifiers ; keycode ~
  * This is used by terminals when Kitty protocol is not enabled.
  * Modifier values are 1-indexed: 2=shift, 3=alt, 5=ctrl, etc.
+ * @ensures empty: implies(data === "", !result)
  */
 function matchesModifyOtherKeys(data: string, expectedKeycode: number, expectedModifier: number): boolean {
 	const parsed = parseModifyOtherKeysSequence(data);
@@ -823,6 +852,10 @@ function matchesRawBackspace(data: string, expectedModifier: number): boolean {
  * - Letters a-z → 1-26
  * - Symbols [\]_ → 27, 28, 29, 31
  * - Also maps - to same as _ (same physical key on US keyboards)
+ * @requires key.length > 0
+ * @ensures one: result === null || result.length === 1
+ * @ensures dash: implies(key === "-", result === "\x1f")
+ * @ensures letter: implies(key === "c", result === "\x03")
  */
 function rawCtrlChar(key: string): string | null {
 	const char = key.toLowerCase();
@@ -837,6 +870,7 @@ function rawCtrlChar(key: string): string | null {
 	return null;
 }
 
+/** @ensures digit: implies(key.length === 1, result === /^[0-9]$/.test(key)) */
 function isDigitKey(key: string): boolean {
 	return key >= "0" && key <= "9";
 }
@@ -857,6 +891,14 @@ function matchesPrintableModifyOtherKeys(data: string, expectedKeycode: number, 
 	return logicalShiftedSymbol?.modifier === expectedModifier && logicalShiftedSymbol.codepoint === expectedKeycode;
 }
 
+/**
+ * @requires Number.isInteger(modifier) && modifier >= 0 && modifier <= 255
+ * @ensures name: result === undefined || result.endsWith(keyName)
+ * @ensures none: implies(modifier === 0, result === keyName)
+ * @ensures shift: implies(modifier === 1, result === "shift+" + keyName)
+ * @ensures ctrl: implies(modifier === 4, result === "ctrl+" + keyName)
+ * @ensures unsupported: implies(modifier === 16 || modifier === 32, result === undefined)
+ */
 function formatKeyNameWithModifiers(keyName: string, modifier: number): string | undefined {
 	const mods: string[] = [];
 	const effectiveMod = modifier & ~LOCK_MASK;
@@ -1441,6 +1483,11 @@ export function parseKey(data: string): string | undefined {
 const KITTY_CSI_U_REGEX = /^\x1b\[(\d+)(?::(\d*))?(?::(\d+))?(?:;(\d+))?(?::(\d+))?u$/;
 const KITTY_PRINTABLE_ALLOWED_MODIFIERS = MODIFIERS.shift | LOCK_MASK;
 
+/**
+ * @ensures c0: implies(codepoint >= 0 && codepoint < 32, result)
+ * @ensures printable: implies((codepoint >= 32 && codepoint < 127) || codepoint >= 160, !result)
+ * @ensures c1: implies(codepoint >= 127 && codepoint < 160, result)
+ */
 function isControlCodepoint(codepoint: int): boolean {
 	return codepoint < 32 || codepoint === 0x7f || (codepoint >= 0x80 && codepoint <= 0x9f);
 }

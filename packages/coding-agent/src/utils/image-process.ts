@@ -26,10 +26,19 @@ interface NormalizedImage {
 	convertedFrom?: string;
 }
 
+/**
+ * @ensures parameters: implies(mimeType === "image/png; charset=utf-8", result === "image/png")
+ * @ensures plain: implies(mimeType === "image/png", result === "image/png")
+ * @ensures lower: implies(mimeType === "IMAGE/PNG", result === "image/png")
+ */
 function baseMimeType(mimeType: string): string {
 	return mimeType.split(";")[0]?.trim().toLowerCase() ?? mimeType.toLowerCase();
 }
 
+/**
+ * @ensures png: implies(mimeType === "image/png", result === "image/png")
+ * @ensures known: result === null || result === "image/png" || result === "image/jpeg" || result === "image/gif" || result === "image/webp"
+ */
 function normalizeSupportedImageMimeType(mimeType: string): string | null {
 	switch (baseMimeType(mimeType)) {
 		case "image/png":
@@ -64,6 +73,10 @@ async function normalizeImage(bytes: Uint8Array, mimeType: string): Promise<Norm
 	};
 }
 
+/**
+ * @ensures none: (result === undefined) === (from === undefined || from === "" || from === to)
+ * @ensures hint: implies(from !== undefined && from !== "" && from !== to, result === "[Image converted from " + from + " to " + to + ".]")
+ */
 function conversionHint(from: string | undefined, to: string): string | undefined {
 	if (!from || from === to) return undefined;
 	return `[Image converted from ${from} to ${to}.]`;

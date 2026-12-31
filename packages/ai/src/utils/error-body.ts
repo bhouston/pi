@@ -164,6 +164,11 @@ export function formatProviderError(norm: NormalizedProviderError, prefix?: stri
 	return prefix !== undefined ? `${prefix} (${norm.status}): ${norm.body}` : `${norm.status}: ${norm.body}`;
 }
 
+/**
+ * @requires maxChars >= 0
+ * @ensures short: implies(text.length <= maxChars, result === text)
+ * @ensures cut: implies(text.length > maxChars, result.startsWith(text.slice(0, maxChars)) && result.includes("... [truncated "))
+ */
 export function truncateErrorText(text: string, maxChars: int): string {
 	if (text.length <= maxChars) return text;
 	return `${ownedSlice(text, 0, maxChars)}... [truncated ${text.length - maxChars} chars]`;

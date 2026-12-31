@@ -221,7 +221,10 @@ export const FAKE_CURSOR_END = "\x1b_pi:/fc\x07";
 // CURSOR_MARKER + FAKE_CURSOR_START + text + FAKE_CURSOR_END. Truncating the line right after the cursor cell drops the end.
 const FOCUSED_FAKE_CURSOR = /(\x1b_pi:c\x07)\x1b_pi:fc\x07(.*?)(?:\x1b_pi:\/fc\x07|$)/s;
 
-/** Wrap text in fake cursor markers. */
+/**
+ * Wrap text in fake cursor markers.
+ * @ensures keepsText: result.includes(text) && result.length > text.length
+ */
 export function renderFakeCursor(text: string): string {
 	return `${FAKE_CURSOR_START}${text}${FAKE_CURSOR_END}`;
 }
@@ -518,9 +521,14 @@ function followPath(
 /**
  * Number of visible characters in a rendered line that keep their count at any width: escape sequences, spaces and
  * box-drawing and block characters (rules, borders, quote bars, whose length or number follows the width) are skipped.
+ * @ensures count: result >= 0 && result <= line.length
  */
 function countText(line: string): number {
 	let count = 0;
+	/**
+	 * @invariant 0 <= count && count <= index && index <= line.length
+	 * @decreases line.length - index
+	 */
 	for (let index = 0; index < line.length; index++) {
 		const code = line.charCodeAt(index);
 		if (code === 0x1b) {

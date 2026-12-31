@@ -37,8 +37,16 @@ function readOrientationFromTiff(bytes: Uint8Array, tiffStart: number): number {
 	return 1;
 }
 
+/**
+ * @requires bytes.length <= 1000000000
+ * @ensures header: result === -1 || (result >= 12 && result <= bytes.length)
+ */
 function findJpegTiffOffset(bytes: Uint8Array): int {
 	let offset: int = 2;
+	/**
+	 * @invariant offset >= 2
+	 * @decreases bytes.length - offset + 100000
+	 */
 	while (offset < bytes.length - 1) {
 		if (bytes[offset] !== 0xff) return -1;
 		const marker = bytes[offset + 1];
@@ -84,6 +92,11 @@ function findWebpTiffOffset(bytes: Uint8Array): number {
 	return -1;
 }
 
+/**
+ * @requires offset >= 0 && offset <= 1000000000 && offset + 6 <= bytes.length
+ * @ensures letters: implies(result, bytes[offset] === 0x45 && bytes[offset + 3] === 0x66)
+ * @ensures zeros: implies(result, bytes[offset + 4] === 0 && bytes[offset + 5] === 0)
+ */
 function hasExifHeader(bytes: Uint8Array, offset: int): boolean {
 	return (
 		bytes[offset] === 0x45 &&

@@ -41,26 +41,49 @@ interface LatexToken extends Tokens.Generic {
 	pending?: boolean;
 }
 
+/**
+ * @requires index >= 0 && index <= source.length
+ * @ensures first: implies(index === 0, !result)
+ * @ensures plain: implies(index > 0 && source.charAt(index - 1) !== "\\", !result)
+ * @ensures one: implies(index === 1 && source.startsWith("\\"), result)
+ */
 function isEscaped(source: string, index: int): boolean {
 	let backslashes = 0;
+	/**
+	 * @invariant -1 <= position && position < index && backslashes === index - 1 - position && implies(backslashes > 0, source.charAt(index - 1) === "\\")
+	 * @decreases position + 1
+	 */
 	for (let position = index - 1; position >= 0 && source.charAt(position) === "\\"; position--) {
 		backslashes++;
 	}
 	return backslashes % 2 === 1;
 }
 
+/**
+ * @requires closing.length > 0 && start >= 0
+ * @ensures found: result === -1 || (result >= start && result < source.length)
+ */
 function findClosingDelimiter(source: string, closing: string, start: int): int {
 	let index = source.indexOf(closing, start);
+	/**
+	 * @invariant index === -1 || (index >= start && index < source.length)
+	 * @decreases index === -1 ? 0 : source.length - index
+	 */
 	while (index >= 0 && isEscaped(source, index)) {
 		index = source.indexOf(closing, index + closing.length);
 	}
 	return index;
 }
 
+/**
+ * @ensures operator: implies(source === "x^2" || source === "\\alpha" || source === "a_1", result)
+ * @ensures price: implies(source === "5" || source === "20 and " || source === "", !result)
+ */
 function looksLikePendingDollarMath(source: string): boolean {
 	return /\\[A-Za-z]+|[_^=+*/<>()[\]|±≤≥≠≈∈→⇒∞∫∑√-]/.test(source);
 }
 
+/** @ensures prefix: implies(result !== undefined, source.startsWith("$") || source.startsWith("\\(") || source.startsWith("\\[")) */
 function tokenizeInlineLatex(source: string): LatexToken | undefined {
 	let opening = "";
 	let closing = "";
@@ -120,6 +143,10 @@ const TABLE_DELIMITER_ROW_REGEX = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?
 // A GFM table starts with a header row followed by a delimiter row such as "|---|---|" or "| --- |".
 // The header needs a "|" only when the delimiter has none: a pipe-free delimiter without a pipe in the
 // header is a thematic break, not a table.
+/**
+ * @ensures oneLine: implies(!source.includes("\n"), !result)
+ * @ensures noPipe: implies(!source.includes("|"), !result)
+ */
 function containsTableStart(source: string): boolean {
 	const lines = source.split("\n");
 	for (let index = 0; index < lines.length - 1; index++) {
@@ -397,7 +424,12 @@ interface RenderedBlock {
 	highlightedCode: Map<string, string[]>;
 }
 
-/** Keeps hrefs a terminal can open; relative paths and placeholders need a resolver that knows the base. */
+/**
+ * Keeps hrefs a terminal can open; relative paths and placeholders need a resolver that knows the base.
+ * @ensures same: result === undefined || result === href
+ * @ensures web: implies(href.startsWith("https:") || href.startsWith("http:") || href.startsWith("mailto:") || href.startsWith("file:"), result === href)
+ * @ensures relative: implies(!href.includes(":"), result === undefined)
+ */
 function defaultLinkUrl(href: string): string | undefined {
 	return /^(https?|mailto|file):/i.test(href) ? href : undefined;
 }
@@ -446,6 +478,7 @@ export class Markdown implements Component {
 		this.options = options ? { ...options } : {};
 	}
 
+	/** @ensures this.text === text && this.cachedLines === undefined && this.cachedText === undefined */
 	setText(text: string): void {
 		this.text = text;
 		this.clearRenderCache();
@@ -458,6 +491,7 @@ export class Markdown implements Component {
 		this.defaultStylePrefix = undefined;
 	}
 
+	/** @ensures this.cachedText === undefined && this.cachedWidth === undefined && this.cachedLines === undefined */
 	private clearRenderCache(): void {
 		this.cachedText = undefined;
 		this.cachedWidth = undefined;

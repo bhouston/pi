@@ -84,6 +84,9 @@ export function getFileRevision(path: string): string | undefined {
  * Returns true if the value is NOT a package source (npm:, git:, etc.),
  * a built-in extension (builtin:), or a remote URL protocol. Bare names,
  * relative paths, and file: URLs are considered local.
+ * @ensures npm: implies(value.trim().startsWith("npm:"), !result)
+ * @ensures git: implies(value.trim().startsWith("git:"), !result)
+ * @ensures dot: implies(value.startsWith("./") && value.trim() === value, result)
  */
 export function isLocalPath(value: string): boolean {
 	const trimmed = value.trim();
@@ -102,7 +105,11 @@ export function isLocalPath(value: string): boolean {
 	return true;
 }
 
-/** Convert Git Bash, MSYS, Cygwin, and WSL drive paths to a form native Windows APIs accept. */
+/**
+ * Convert Git Bash, MSYS, Cygwin, and WSL drive paths to a form native Windows APIs accept.
+ * @ensures relative: implies(!filePath.startsWith("/"), result === filePath)
+ * @ensures network: implies(filePath.startsWith("//"), result === filePath)
+ */
 export function normalizeWindowsShellPath(filePath: string): string {
 	if (!filePath.startsWith("/") || filePath.startsWith("//") || filePath.includes("\\")) return filePath;
 	const match = filePath.match(/^\/(?:mnt\/|cygdrive\/)?([a-z])(?:\/(.*))?$/i);

@@ -45,6 +45,7 @@ export class WheelScrollAccelerator {
 		this.accelerate = accelerate;
 	}
 
+	/** @ensures this.carry === 0 && this.lastDirection === 0 */
 	setLines(lines: WheelScrollLines): void {
 		this.configuredLines = lines;
 		this.reset();
@@ -74,6 +75,7 @@ export class WheelScrollAccelerator {
 		return whole;
 	}
 
+	/** @ensures this.carry === 0 && this.lastDirection === 0 && this.averageGap === undefined */
 	private reset(): void {
 		this.lastTime = Number.NEGATIVE_INFINITY;
 		this.lastDirection = 0;

@@ -15,6 +15,11 @@ export interface ContextUsageEstimate {
 const CHARS_PER_TOKEN = 3.5;
 const ESTIMATED_IMAGE_CHARS = 4800;
 
+/**
+ * @requires usage.input >= 0 && usage.output >= 0 && usage.cacheRead >= 0 && usage.cacheWrite >= 0 && usage.totalTokens >= 0
+ * @ensures reported: implies(usage.totalTokens > 0, result === usage.totalTokens)
+ * @ensures computed: implies(usage.totalTokens === 0, result === usage.input + usage.output + usage.cacheRead + usage.cacheWrite)
+ */
 export function calculateContextTokens(usage: Usage): number {
 	return usage.totalTokens || usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
 }
@@ -35,6 +40,10 @@ function estimateTextAndImageContentChars(content: string | Array<TextContent | 
 	return chars;
 }
 
+/**
+ * @requires text.length <= 1000000000
+ * @ensures empty: implies(text.length === 0, result === 0)
+ */
 export function estimateTextTokens(text: string): number {
 	return Math.ceil(text.length / CHARS_PER_TOKEN);
 }

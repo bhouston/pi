@@ -60,11 +60,13 @@ export class Box implements Component {
 		this.cache = undefined;
 	}
 
+	/** @ensures Object.is(this.paddingX, paddingX) */
 	setPaddingX(paddingX: number): void {
 		this.paddingX = paddingX;
 		this.invalidateCache();
 	}
 
+	/** @ensures this.cache === undefined && this.childLines === undefined */
 	private invalidateCache(): void {
 		this.cache = undefined;
 		this.childLines = undefined;

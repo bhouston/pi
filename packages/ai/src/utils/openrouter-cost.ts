@@ -17,11 +17,19 @@ export interface OpenRouterUsageAccounting {
 	} | null;
 }
 
+/**
+ * @ensures number: implies(result, typeof value === "number" && value >= 0)
+ * @ensures valid: implies(typeof value === "number" && value >= 0 && value <= 1000000, result)
+ */
 function isValidCost(value: unknown): value is number {
 	return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-/** OpenRouter by provider ID, which survives baseUrl overrides, or by host, which covers regional endpoints. */
+/**
+ * OpenRouter by provider ID, which survives baseUrl overrides, or by host, which covers regional endpoints.
+ * @ensures provider: implies(model.provider === "openrouter", result)
+ * @ensures host: implies(model.provider !== "openrouter", result === model.baseUrl.includes("openrouter.ai"))
+ */
 export function isOpenRouterModel(model: { provider: string; baseUrl: string }): boolean {
 	return model.provider === "openrouter" || model.baseUrl.includes("openrouter.ai");
 }

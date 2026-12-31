@@ -4,10 +4,15 @@ class FifoQueue<T> {
 	private incoming: T[] = [];
 	private outgoing: T[] = [];
 
+	/** @ensures result === this.incoming.length + this.outgoing.length */
 	get length(): number {
 		return this.incoming.length + this.outgoing.length;
 	}
 
+	/**
+	 * @requires this.incoming.length < 4294967295
+	 * @ensures this.incoming.length === old(this.incoming.length) + 1
+	 */
 	enqueue(value: T): void {
 		this.incoming.push(value);
 	}

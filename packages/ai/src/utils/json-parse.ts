@@ -3,10 +3,19 @@ import type { ToolCall } from "../types.ts";
 
 const VALID_JSON_ESCAPES = new Set(['"', "\\", "/", "b", "f", "n", "r", "t"]);
 
+/**
+ * @ensures empty: implies(char === "", !result)
+ * @ensures control: implies(char.length > 0, result === (char.charCodeAt(0) < 0x20))
+ */
 function isControlCharacter(char: string): boolean {
 	return char.length > 0 && char.charCodeAt(0) <= 0x1f;
 }
 
+/**
+ * @requires char.length <= 1
+ * @ensures escaped: result.startsWith("\\")
+ * @ensures newline: implies(char === "\n", result === "\\n")
+ */
 function escapeControlCharacter(char: string): string {
 	switch (char) {
 		case "\b":
@@ -28,11 +37,15 @@ function escapeControlCharacter(char: string): string {
  * Repairs malformed JSON string literals by:
  * - escaping raw control characters inside strings
  * - doubling backslashes before invalid escape characters
+ * @requires json.length <= 100000000
+ * @ensures empty: implies(json === "", result === "")
+ * @ensures keeps: result.length >= json.length
  */
 export function repairJson(json: string): string {
 	let repaired = "";
 	let inString = false;
 
+	/** @invariant 0 <= index && index <= json.length && repaired.length >= index && implies(json === "", repaired === "") */
 	for (let index = 0; index < json.length; index++) {
 		const char = json.charAt(index);
 

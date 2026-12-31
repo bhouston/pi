@@ -15,6 +15,7 @@ export class TruncatedText implements Component {
 		this.paddingY = paddingY;
 	}
 
+	/** @ensures this.text === old(this.text) */
 	invalidate(): void {
 		// No cached state to invalidate currently
 	}

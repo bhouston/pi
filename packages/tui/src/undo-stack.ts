@@ -24,11 +24,15 @@ export class UndoStack<S> {
 		return this.stack.pop();
 	}
 
-	/** Remove all snapshots. */
+	/**
+	 * Remove all snapshots.
+	 * @ensures this.stack.length === 0
+	 */
 	clear(): void {
 		this.stack.length = 0;
 	}
 
+	/** @ensures result === this.stack.length */
 	get length(): number {
 		return this.stack.length;
 	}

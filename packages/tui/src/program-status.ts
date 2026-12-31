@@ -21,7 +21,11 @@ export interface ProgramStatus {
 /** Feature detection query. A supporting terminal replies with the same body. */
 export const PROGRAM_STATUS_QUERY = "\x1b]7501;?\x1b\\";
 
-/** The reply to {@link PROGRAM_STATUS_QUERY}. Later spec revisions may add pairs after the `?`. */
+/**
+ * The reply to {@link PROGRAM_STATUS_QUERY}. Later spec revisions may add pairs after the `?`.
+ * @ensures reply: implies(result, sequence.startsWith("\x1b]7501;?"))
+ * @ensures shortest: implies(sequence === "\x1b]7501;?\x07", result)
+ */
 export function isProgramStatusReply(sequence: string): boolean {
 	return /^\x1b\]7501;\?[^\x07\x1b]*(?:\x07|\x1b\\)$/.test(sequence);
 }

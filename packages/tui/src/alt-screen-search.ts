@@ -109,6 +109,7 @@ function normalizeQuery(query: string): string {
 	return query.replace(/\s+/gu, " ").trim();
 }
 
+/** @ensures plain: implies(!/[.*+?^${}()|[\]\\]/.test(text), result === text) */
 function escapeRegExp(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -219,6 +220,7 @@ export class AltScreenSearchComponent implements Component, Focusable {
 		this.navigationButtonStyle = navigationButtonStyle;
 	}
 
+	/** @ensures result === this._focused */
 	get focused(): boolean {
 		return this._focused;
 	}
@@ -228,6 +230,7 @@ export class AltScreenSearchComponent implements Component, Focusable {
 		this.input.focused = value;
 	}
 
+	/** @ensures Object.is(this.resultIndex, index) && Object.is(this.resultCount, count) */
 	setResult(index: number, count: number): void {
 		this.resultIndex = index;
 		this.resultCount = count;

@@ -64,6 +64,15 @@ interface LayoutContext {
 	primaryScrollView: ScrollView | undefined;
 }
 
+/**
+ * @requires Number.isInteger(a.x) && Number.isInteger(a.y) && Number.isInteger(a.width) && Number.isInteger(a.height)
+ * @requires Number.isInteger(b.x) && Number.isInteger(b.y) && Number.isInteger(b.width) && Number.isInteger(b.height)
+ * @requires Math.abs(a.x) < 1e9 && Math.abs(a.y) < 1e9 && a.width >= 0 && a.width < 1e9 && a.height >= 0 && a.height < 1e9
+ * @requires Math.abs(b.x) < 1e9 && Math.abs(b.y) < 1e9 && b.width >= 0 && b.width < 1e9 && b.height >= 0 && b.height < 1e9
+ * @ensures width: result.width >= 0
+ * @ensures height: result.height >= 0
+ * @ensures insideBoth: result.x >= a.x && result.x >= b.x && result.y >= a.y && result.y >= b.y
+ */
 function intersect(a: LayoutRect, b: LayoutRect): LayoutRect {
 	const x = Math.max(a.x, b.x);
 	const y = Math.max(a.y, b.y);
@@ -430,6 +439,11 @@ export function renderLayoutFrame(
 	};
 }
 
+/**
+ * @ensures inside: implies(result, x >= rect.x && y >= rect.y)
+ * @ensures empty: implies(Number.isFinite(rect.x) && rect.width <= 0, !result)
+ * @ensures outside: implies(!result && x >= rect.x && y >= rect.y, !(x < rect.x + rect.width && y < rect.y + rect.height))
+ */
 function containsPoint(rect: LayoutRect, x: number, y: number): boolean {
 	return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
 }

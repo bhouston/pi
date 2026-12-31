@@ -260,6 +260,8 @@ export function getShellEnv(): NodeJS.ProcessEnv {
  * Removes characters that crash string-width or cause display issues:
  * - Control characters (except tab, newline, carriage return)
  * - Unicode interlinear annotation characters U+FFF9..U+FFFB (crash string-width due to a bug)
+ * @ensures nul: !result.includes("\0") && !result.includes("\x1b")
+ * @ensures plain: implies(/^[ -~\n]*$/.test(str), result === str)
  */
 export function sanitizeBinaryOutput(str: string): string {
 	// All removed characters are single UTF-16 code units, so surrogate pairs are never split.

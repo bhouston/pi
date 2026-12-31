@@ -14,6 +14,10 @@ const LEGACY_REPO_RE = /^https:\/\/github\.com\/(?:badlogic|earendil-works)\/pi-
 const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 const INLINE_MARKDOWN_LINK_RE = /(!?\[[^\]\n]+\]\()([^\s)]+)((?:\s+[^)]*)?\))/g;
 
+/**
+ * @requires Number.isSafeInteger(entry.major) && Number.isSafeInteger(entry.minor) && Number.isSafeInteger(entry.patch)
+ * @ensures dots: result === `${entry.major}.${entry.minor}.${entry.patch}`
+ */
 function entryVersion(entry: ChangelogEntry): string {
 	return `${entry.major}.${entry.minor}.${entry.patch}`;
 }
@@ -23,6 +27,10 @@ function normalizeTag(version: string | ChangelogEntry): string {
 	return versionString.startsWith("v") ? versionString : `v${versionString}`;
 }
 
+/**
+ * @ensures noFragment: implies(!target.includes("#"), result.fragment === "")
+ * @ensures plain: implies(!target.includes("#") && !target.includes("?"), result.pathPart === target && result.query === "")
+ */
 function splitLocalTarget(target: string): { fragment: string; pathPart: string; query: string } {
 	const hashIndex = target.indexOf("#");
 	const beforeHash = hashIndex === -1 ? target : target.slice(0, hashIndex);
@@ -40,6 +48,11 @@ function splitLocalTarget(target: string): { fragment: string; pathPart: string;
 	};
 }
 
+/**
+ * @ensures slashes: !result.includes("\\")
+ * @ensures same: implies(!value.includes("\\"), result === value)
+ * @ensures length: result.length === value.length
+ */
 function normalizePathPart(value: string): string {
 	return value.replaceAll("\\", "/");
 }
@@ -170,6 +183,10 @@ export function parseChangelog(changelogPath: string): ChangelogEntry[] {
 
 /**
  * Compare versions. Returns: -1 if v1 < v2, 0 if v1 === v2, 1 if v1 > v2
+ * @requires Number.isFinite(v1.major) && Number.isFinite(v2.major) && Number.isFinite(v1.minor) && Number.isFinite(v2.minor) && Number.isFinite(v1.patch) && Number.isFinite(v2.patch)
+ * @ensures major: implies(v1.major !== v2.major, (result > 0) === (v1.major > v2.major) && result !== 0)
+ * @ensures minor: implies(v1.major === v2.major && v1.minor !== v2.minor, (result > 0) === (v1.minor > v2.minor) && result !== 0)
+ * @ensures equal: (result === 0) === (v1.major === v2.major && v1.minor === v2.minor && v1.patch === v2.patch)
  */
 export function compareVersions(v1: ChangelogEntry, v2: ChangelogEntry): number {
 	if (v1.major !== v2.major) return v1.major - v2.major;

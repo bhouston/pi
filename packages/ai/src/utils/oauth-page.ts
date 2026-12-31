@@ -1,5 +1,6 @@
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" aria-hidden="true"><path fill="#F09082" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path fill="#4D9ABF" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path fill="#F1BE58" d="M517.36 400H634.72V634.72H517.36Z"/></svg>`;
 
+/** @ensures plain: implies(!value.includes("&") && !value.includes("<") && !value.includes(">") && !value.includes('"') && !value.includes("'"), result === value) */
 function escapeHtml(value: string): string {
 	return value
 		.replaceAll("&", "&amp;")
@@ -86,7 +87,10 @@ export interface OAuthPageOptions {
 	details?: string;
 }
 
-/** Renders the OAuth landing page with Pi's logo and the given texts. */
+/**
+ * Renders the OAuth landing page with Pi's logo and the given texts.
+ * @ensures page: result.startsWith("<!doctype html>")
+ */
 export function oauthPageHtml(options: OAuthPageOptions): string {
 	const title = escapeHtml(options.title);
 	const heading = escapeHtml(options.heading);
@@ -113,6 +117,7 @@ export function oauthPageHtml(options: OAuthPageOptions): string {
 </html>`;
 }
 
+/** @ensures page: result.startsWith("<!doctype html>") */
 export function oauthSuccessHtml(message: string): string {
 	return oauthPageHtml({
 		title: "Authentication successful",
@@ -121,6 +126,7 @@ export function oauthSuccessHtml(message: string): string {
 	});
 }
 
+/** @ensures page: result.startsWith("<!doctype html>") */
 export function oauthErrorHtml(message: string, details?: string): string {
 	return oauthPageHtml({
 		title: "Authentication failed",

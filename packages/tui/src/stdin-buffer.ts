@@ -28,12 +28,21 @@ const BRACKETED_PASTE_END = "\x1b[201~";
 // Until their header is complete, the input may be batched legacy Alt keystrokes.
 const TERMINAL_REPLY_HEADER_PATTERN = /^\x1b(?:\](?:1[01];|4;\d{1,3};|7501;\?)|P>\||_G(?:[a-z]=\d+,)*[a-z]=\d+;)/;
 
+/**
+ * @ensures starts: implies(result, data.length >= 2 && data.charCodeAt(0) === 0x1b)
+ * @ensures osc: implies(data.startsWith("\x1b]") || data.startsWith("\x1bP") || data.startsWith("\x1b_"), result)
+ * @ensures csi: implies(data.startsWith("\x1b["), !result)
+ */
 function isControlString(data: string): boolean {
 	return data.startsWith(`${ESC}]`) || data.startsWith(`${ESC}P`) || data.startsWith(`${ESC}_`);
 }
 
 /**
  * Check if a string is a complete escape sequence or needs more data
+ * @ensures text: implies(!data.startsWith("\x1b"), result === "not-escape")
+ * @ensures escape: implies(data === "\x1b", result === "incomplete")
+ * @ensures csi: implies(data === "\x1b[1;5C" || data === "\x1b[<35;20;5m", result === "complete") && implies(data === "\x1b[<35;20", result === "incomplete")
+ * @ensures meta: implies(data.length === 2 && data === "\x1ba", result === "complete")
  */
 function isCompleteSequence(data: string): "complete" | "incomplete" | "not-escape" {
 	if (!data.startsWith(ESC)) {
@@ -89,6 +98,10 @@ function isCompleteSequence(data: string): "complete" | "incomplete" | "not-esca
 /**
  * Check if CSI sequence is complete
  * CSI sequences: ESC [ ... followed by a final byte (0x40-0x7E)
+ * @ensures other: implies(!data.startsWith("\x1b["), result === "complete")
+ * @ensures final: implies(result === "complete" && data.startsWith("\x1b["), data.length >= 3)
+ * @ensures arrows: implies(data === "\x1b[A" || data === "\x1b[1;5C", result === "complete")
+ * @ensures mouse: implies(data === "\x1b[<35;20;5m", result === "complete") && implies(data === "\x1b[<35;20", result === "incomplete")
  */
 function isCompleteCsiSequence(data: string): "complete" | "incomplete" {
 	if (!data.startsWith(`${ESC}[`)) {
@@ -137,6 +150,7 @@ function isCompleteCsiSequence(data: string): "complete" | "incomplete" {
 /**
  * Check if OSC sequence is complete
  * OSC sequences: ESC ] ... ST (where ST is ESC \ or BEL)
+ * @ensures terminated: implies(data.startsWith("\x1b]"), (result === "complete") === (data.endsWith("\x1b\\") || data.endsWith("\x07")))
  */
 function isCompleteOscSequence(data: string): "complete" | "incomplete" {
 	if (!data.startsWith(`${ESC}]`)) {
@@ -155,6 +169,7 @@ function isCompleteOscSequence(data: string): "complete" | "incomplete" {
  * Check if DCS (Device Control String) sequence is complete
  * DCS sequences: ESC P ... ST (where ST is ESC \)
  * Used for XTVersion responses like ESC P >| ... ESC \
+ * @ensures terminated: implies(data.startsWith("\x1bP"), (result === "complete") === data.endsWith("\x1b\\"))
  */
 function isCompleteDcsSequence(data: string): "complete" | "incomplete" {
 	if (!data.startsWith(`${ESC}P`)) {
@@ -173,6 +188,7 @@ function isCompleteDcsSequence(data: string): "complete" | "incomplete" {
  * Check if APC (Application Program Command) sequence is complete
  * APC sequences: ESC _ ... ST (where ST is ESC \)
  * Used for Kitty graphics responses like ESC _ G ... ESC \
+ * @ensures terminated: implies(data.startsWith("\x1b_"), (result === "complete") === data.endsWith("\x1b\\"))
  */
 function isCompleteApcSequence(data: string): "complete" | "incomplete" {
 	if (!data.startsWith(`${ESC}_`)) {
@@ -189,6 +205,7 @@ function isCompleteApcSequence(data: string): "complete" | "incomplete" {
 
 /**
  * Split accumulated buffer into complete sequences
+ * @ensures printable: result === undefined || result >= 32
  */
 function parseUnmodifiedKittyPrintableCodepoint(sequence: string): number | undefined {
 	const match = sequence.match(/^\x1b\[(\d+)(?::\d*)?(?::\d+)?u$/);

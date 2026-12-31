@@ -71,7 +71,12 @@ const K3 = (1 + K1) / (1 + K2);
 /** Oklab lightness to OKHSL lightness. */
 export const oklabToOkhslLightness = (x: number): number =>
 	0.5 * (K3 * x - K1 + Math.sqrt((K3 * x - K1) ** 2 + 4 * K2 * K3 * x));
-/** OKHSL lightness to Oklab lightness. */
+/**
+ * OKHSL lightness to Oklab lightness.
+ * @requires x >= 0 && x <= 1
+ * @ensures range: result >= 0
+ * @ensures black: implies(x === 0, result === 0)
+ */
 const okhslToOklabLightness = (x: number): number => (x * x + K1 * x) / (K3 * (x + K2));
 
 /** sRGB transfer function: linear to encoded channel, both 0-1. */

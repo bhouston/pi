@@ -390,7 +390,10 @@ export class StreamingJsonParser {
 		this.#valueEnded(this.#stack.at(-1));
 	}
 
-	/** A value in `frame`, or the root value when there is no frame, has ended. */
+	/**
+	 * A value in `frame`, or the root value when there is no frame, has ended.
+	 * @ensures inner: implies(frame !== undefined, frame.phase === "comma")
+	 */
 	#valueEnded(frame: Frame | undefined): void {
 		if (frame === undefined) {
 			// Text after the root value is ignored, but only once a root value exists.
@@ -455,7 +458,10 @@ export class ToolCallArgumentsStream {
 	#snapshot: JsonValue | undefined = undefined;
 	#arguments: ToolCall["arguments"] = {};
 
-	/** The raw argument text received so far. */
+	/**
+	 * The raw argument text received so far.
+	 * @ensures result === this.#text
+	 */
 	get text(): string {
 		return this.#text;
 	}
@@ -510,6 +516,11 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
 	t: "\t",
 };
 
+/**
+ * @ensures structure: implies(char === "," || char === ":" || char === "}" || char === "]" || char === '"', result)
+ * @ensures token: implies((char >= "0" && char <= "9") || char === "-" || char === "." || char === "e" || char === "t" || char === "n", implies(char.length === 1, !result))
+ * @ensures single: implies(result, char.length === 1)
+ */
 function isDelimiter(char: string): boolean {
 	return (
 		char === " " ||
@@ -526,6 +537,10 @@ function isDelimiter(char: string): boolean {
 	);
 }
 
+/**
+ * @ensures digit: implies(char === "0" || char === "9" || char === "a" || char === "f" || char === "A" || char === "F", result)
+ * @ensures other: implies(char === "" || char === "g" || char === "G" || char === "/" || char === ":" || char === "`", !result)
+ */
 function isHexDigit(char: string): boolean {
 	return (char >= "0" && char <= "9") || (char >= "a" && char <= "f") || (char >= "A" && char <= "F");
 }
